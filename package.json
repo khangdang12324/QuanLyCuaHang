@@ -4,22 +4,43 @@
   "scripts": {
     "dev": "next dev --webpack --hostname 127.0.0.1",
     "build": "next build --webpack",
-    "test": "node test.cjs"
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:legacy": "node test.cjs",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push",
+    "db:migrate": "prisma migrate dev",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:sync-pg": "node scripts/sync-pg-schema.mjs"
   },
   "dependencies": {
     "@fontsource/be-vietnam-pro": "^5.2.0",
+    "@prisma/client": "^6.19.3",
     "@radix-ui/react-slot": "^1.2.0",
     "@tailwindcss/postcss": "^4.1.0",
+    "@tanstack/react-table": "^9.3.8",
     "@types/node": "^22",
+    "@types/qrcode": "^1.5.6",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "date-fns": "^4.4.0",
+    "exceljs": "^4.4.0",
     "jspdf": "latest",
     "lucide-react": "^0.562.0",
     "next": "^16.1.0",
+    "prisma": "^6.19.3",
+    "qrcode": "^1.5.4",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
+    "recharts": "^3.11.3",
+    "tailwind-merge": "^3.7.3",
     "tailwindcss": "^4.1.0",
-    "typescript": "^5.9.0"
+    "tsx": "^4.23.18",
+    "typescript": "^5.9.0",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
   }
 }

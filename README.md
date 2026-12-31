@@ -1,34 +1,60 @@
-# Vũ Trang Computer • Quản lý cửa hàng
+# QuanLyCuaHang ERP
 
-## Mở trong VS Code
+Hệ thống quản trị doanh nghiệp (ERP), bán hàng (POS), quản lý kho & serial, giao dịch B2B hai chiều, dịch vụ sửa chữa, bảo hành và Build PC thông minh dành cho các doanh nghiệp kinh doanh máy tính, laptop, linh kiện và phụ kiện.
 
-1. Cài Node.js 22 hoặc 24 LTS kèm npm.
-2. Giải nén và mở thư mục quanlycuahang có chứa package.json bằng File → Open Folder. Bạn cũng có thể mở quanlycuahang.code-workspace.
-3. Chọn Terminal → New Terminal và chạy lần lượt hai lệnh sau. Lần đầu cần kết nối Internet để cài thư viện.
+## Khởi chạy nhanh trên máy tính
 
-```sh
+Yêu cầu: **Node.js 22+** (hoặc 24 LTS).
+
+```bash
 npm ci
+cp .env.example .env
+npx prisma generate
+npx prisma db push
+npm run db:seed
 npm run dev
 ```
 
-Mở http://127.0.0.1:3000 hoặc địa chỉ hiện trong Terminal nếu cổng 3000 đang bận. Nhấn Ctrl+C để dừng. Những lần sau chỉ cần npm run dev hoặc nhấn F5 khi mở thư mục dự án.
+Mở trình duyệt tại: `http://127.0.0.1:3000`
 
-Nếu PowerShell chặn npm.ps1 trên Windows, chọn terminal Command Prompt trong VS Code hoặc dùng npm.cmd thay cho npm.
+## Tài khoản demo (chỉ dùng cho môi trường phát triển)
 
-## Kiểm tra
+Mật khẩu chung cho tất cả tài khoản demo: `Demo@2026!`
 
-- Chạy npm test để kiểm tra các phép tính, phân vai, đặt hàng, ảnh và báo cáo.
-- Chạy npm run build để tạo bản web tĩnh trong thư mục out.
+| Email | Vai trò | Doanh nghiệp |
+| --- | --- | --- |
+| `admin@demo.local` | Chủ doanh nghiệp (đa công ty) | Minh Phát Tech + Hoàng Gia |
+| `manager.q3@demo.local` | Quản lý chi nhánh Q.3 | Minh Phát Tech |
+| `sales1@demo.local` | Nhân viên bán hàng (ẩn giá vốn/LN) | Minh Phát Tech |
+| `warehouse1@demo.local` | Thủ kho | Minh Phát Tech |
+| `tech1@demo.local` | Kỹ thuật viên | Minh Phát Tech |
+| `accountant@demo.local` | Kế toán trưởng | Minh Phát Tech |
+| `purchaser@demo.local` | Chuyên viên mua hàng | Minh Phát Tech |
+| `hoanggia@demo.local` | Chủ doanh nghiệp | Hoàng Gia Computer |
+| `namviet@demo.local` | Chủ doanh nghiệp | Nam Việt Digital |
 
-## Mã nguồn
+> **Lưu ý:** Không chạy `db:seed` trên môi trường production. Script seed tự động từ chối chạy khi `NODE_ENV=production`.
 
-- app/page.tsx điều khiển các màn hình và dữ liệu trong phiên.
-- app/direct.tsx và app/purchase.tsx quản lý đặt hàng và hộp đơn công ty.
-- app/repair.tsx, app/photos.tsx và app/invoices.tsx xử lý sửa chữa, hình ảnh và hóa đơn.
-- app/revenue.tsx và app/analytics.tsx hiển thị doanh thu và biểu đồ.
-- app/style.css và app/modern.css định dạng giao diện.
-- services/demo.ts chứa dữ liệu thử nghiệm.
+## Lệnh kiểm thử & Build
 
-## Phạm vi bản demo
+```bash
+npm run typecheck    # Kiểm tra TypeScript strict mode
+npm test             # Chạy bộ test Vitest (unit + DB integration)
+npm run build        # Build production Next.js
+```
 
-Quản trị viên mặc định là Phúc Khang. Chọn Đổi vai trò để thử giao diện khác. Dữ liệu và ảnh chỉ tồn tại trong phiên, tải lại trang sẽ mất thay đổi. Chưa có cơ sở dữ liệu, đăng nhập thực, đồng bộ KiotViet hay gửi đơn tới đối tác thật. Hóa đơn PDF dùng để minh họa nội bộ. Chỉnh sửa bản này trên máy không tự cập nhật website đang chạy.
+## Triển khai Docker & PostgreSQL
+
+```bash
+npm run db:sync-pg   # Đồng bộ prisma/schema.postgresql.prisma
+docker compose up -d
+```
+
+## Tài liệu chi tiết
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md)
+- [DATABASE.md](./DATABASE.md)
+- [API.md](./API.md)
+- [SECURITY.md](./SECURITY.md)
+- [PROGRESS.md](./PROGRESS.md)
+- [CHANGELOG.md](./CHANGELOG.md)

@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: qlch_erp_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: quanlycuahang_erp
+      POSTGRES_USER: erp_user
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U erp_user -d quanlycuahang_erp"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: qlch_erp_app
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://erp_user:${POSTGRES_PASSWORD:-change_me_in_env}@postgres:5432/quanlycuahang_erp?schema=public
+      NODE_ENV: production
+      NEXT_PUBLIC_TIMEZONE: Asia/Ho_Chi_Minh
+      ALLOW_DEMO_MODE: "false"
+    ports:
+      - "3000:3000"
+
+volumes:
+  postgres_data:
