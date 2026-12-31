@@ -1,10 +1,12 @@
 'use client'
 
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Search, Plus, RotateCcw, Wallet } from 'lucide-react'
+import { Plus, RotateCcw, Wallet } from 'lucide-react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
-import { PageHeader, LoadingState, EmptyState, StatusBadge, formatMoney, formatDateTimeShort } from '@/components/erp/ui'
+import { DataTable } from '@/components/erp/DataTable'
+import { PageHeader, StatusBadge, formatMoney, formatDateTimeShort } from '@/components/erp/ui'
 import { useErp } from '@/components/erp/ErpProvider'
 
 interface SaleOrder {
@@ -24,7 +26,7 @@ interface SaleOrder {
   createdBy: { name: string } | null
 }
 
-const STATUS_MAP: Record<string, { label: string; tone: 'green' | 'amber' | 'red' | 'blue' | 'neutral' }> = {
+const STATUS_MAP: Record<string, { label: string; tone: 'green' | 'amber' | 'red' | 'neutral' }> = {
   COMPLETED: { label: 'Hoàn tất', tone: 'green' },
   RETURNED: { label: 'Đã trả hàng', tone: 'amber' },
   CANCELLED: { label: 'Đã hủy', tone: 'red' },
@@ -38,6 +40,7 @@ export default function SalesPage() {
   const [status, setStatus] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
 
   const load = useCallback(async () => {
@@ -50,6 +53,7 @@ export default function SalesPage() {
       const json = await res.json()
       setItems(json.data.items ?? [])
       setTotalPages(json.data.meta.totalPages ?? 1)
+      setTotalItems(json.data.meta.total ?? 0)
     }
     setLoading(false)
   }, [page, q, status, session?.company.id, session?.activeBranchId])
@@ -58,7 +62,7 @@ export default function SalesPage() {
     if (session) load()
   }, [session, load])
 
-  const collectDebt = async (o: SaleOrder) => {
+  const collectDebt = useCallback(async (o: SaleOrder) => {
     const raw = window.prompt(`Nhập số tiền thu thêm cho đơn ${o.orderCode} (còn nợ ${formatMoney(o.debtAmount)}):`, String(o.debtAmount))
     if (!raw) return
     const amt = Number(raw)
@@ -72,9 +76,9 @@ export default function SalesPage() {
     if (!res.ok) return toast(json.error || 'Lỗi thu tiền.', 'error')
     toast('Đã ghi nhận thanh toán.', 'success')
     load()
-  }
+  }, [load, toast])
 
-  const returnOrder = async (o: SaleOrder) => {
+  const returnOrder = useCallback(async (o: SaleOrder) => {
     const reason = window.prompt(`Lý do trả hàng cho đơn ${o.orderCode}:`)
     if (!reason) return
     const res = await fetch(`/api/sales/${o.id}`, {
@@ -86,7 +90,90 @@ export default function SalesPage() {
     if (!res.ok) return toast(json.error || 'Lỗi trả hàng.', 'error')
     toast('Đã hoàn trả đơn hàng và nhập lại kho.', 'success')
     load()
-  }
+  }, [load, toast])
+
+  const columns = useMemo<ColumnDef<SaleOrder>[]>(() => [
+    {
+      accessorKey: 'orderCode',
+      header: 'Mã đơn',
+      cell: ({ row }) => <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{row.original.orderCode}</span>,
+    },
+    {
+      accessorKey: 'orderedAt',
+      header: 'Thời gian',
+      cell: ({ row }) => <span className="text-xs text-[var(--erp-muted)] tabular-nums whitespace-nowrap">{formatDateTimeShort(row.original.orderedAt)}</span>,
+    },
+    {
+      accessorKey: 'customerName',
+      header: 'Khách hàng',
+      cell: ({ row }) => (
+        <div>
+          <div className="font-medium text-xs">{row.original.customerName}</div>
+          <div className="text-[11px] text-[var(--erp-muted)]">{row.original.customerPhone || '—'}</div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'channel',
+      header: 'Kênh / CN',
+      cell: ({ row }) => (
+        <div>
+          <div className="text-xs">{row.original.channel}</div>
+          <div className="text-[11px] text-[var(--erp-muted)]">{row.original.branch.name}</div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'totalAmount',
+      header: 'Tổng tiền',
+      meta: { align: 'right' },
+      cell: ({ row }) => <span className="tabular-nums font-medium">{formatMoney(row.original.totalAmount)}</span>,
+    },
+    {
+      accessorKey: 'paidAmount',
+      header: 'Đã thu',
+      meta: { align: 'right' },
+      cell: ({ row }) => <span className="tabular-nums text-emerald-600 dark:text-emerald-400">{formatMoney(row.original.paidAmount)}</span>,
+    },
+    {
+      accessorKey: 'debtAmount',
+      header: 'Còn nợ',
+      meta: { align: 'right' },
+      cell: ({ row }) => <span className="tabular-nums text-red-600 font-medium">{row.original.debtAmount > 0 ? formatMoney(row.original.debtAmount) : '—'}</span>,
+    },
+    {
+      accessorKey: 'status',
+      header: 'Trạng thái',
+      cell: ({ row }) => {
+        const st = STATUS_MAP[row.original.status] ?? { label: row.original.status, tone: 'neutral' as const }
+        return <StatusBadge label={st.label} tone={st.tone} dot />
+      },
+    },
+    {
+      id: 'actions',
+      header: 'Thao tác',
+      enableSorting: false,
+      enableHiding: false,
+      meta: { align: 'right' },
+      cell: ({ row }) => {
+        const o = row.original
+        return (
+          <div className="inline-flex gap-1">
+            {o.debtAmount > 0 && o.status === 'COMPLETED' && hasPerm('sales:create') && (
+              <button type="button" onClick={() => collectDebt(o)} className="erp-btn erp-btn-outline erp-btn-sm">
+                <Wallet className="w-3 h-3" /> Thu nợ
+              </button>
+            )}
+            {o.status === 'COMPLETED' && hasPerm('sales:cancel') && (
+              <button type="button" onClick={() => returnOrder(o)} className="erp-btn erp-btn-ghost erp-btn-sm text-amber-600">
+                <RotateCcw className="w-3 h-3" /> Trả
+              </button>
+            )}
+          </div>
+        )
+      },
+    },
+  ], [collectDebt, returnOrder, hasPerm])
 
   return (
     <ErpShell>
@@ -95,91 +182,31 @@ export default function SalesPage() {
         subtitle="Quản lý doanh thu, thu nợ từng phần và nghiệp vụ trả hàng / hoàn tiền"
         actions={
           hasPerm('sales:create') && (
-            <Link href="/pos" className="erp-btn erp-btn-primary text-xs">
+            <Link href="/pos" className="erp-btn erp-btn-primary erp-btn-sm">
               <Plus className="w-3.5 h-3.5" /> Bán hàng POS
             </Link>
           )
         }
       />
 
-      <div className="erp-card p-3 mb-4 flex flex-wrap gap-2 items-center">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-[var(--erp-muted)]" />
-          <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Tìm mã đơn, tên khách, SĐT…" className="erp-input flex-1 text-xs" />
-        </div>
-        <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="erp-input text-xs">
-          <option value="">Tất cả trạng thái</option>
-          <option value="COMPLETED">Hoàn tất</option>
-          <option value="RETURNED">Đã trả hàng</option>
-          <option value="CANCELLED">Đã hủy</option>
-        </select>
-      </div>
-
-      <div className="erp-card overflow-hidden">
-        {loading ? <LoadingState /> : items.length === 0 ? <EmptyState /> : (
-          <div className="overflow-x-auto">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>Mã đơn</th>
-                  <th>Ngày</th>
-                  <th>Khách hàng</th>
-                  <th>Kênh / Chi nhánh</th>
-                  <th className="text-right">Tổng tiền</th>
-                  <th className="text-right">Đã thu</th>
-                  <th className="text-right">Còn nợ</th>
-                  <th>Trạng thái</th>
-                  <th className="text-right">Thao tác</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((o) => {
-                  const st = STATUS_MAP[o.status] ?? { label: o.status, tone: 'neutral' as const }
-                  return (
-                    <tr key={o.id}>
-                      <td className="font-mono font-medium text-blue-600">{o.orderCode}</td>
-                      <td className="text-xs text-[var(--erp-muted)] whitespace-nowrap">{formatDateTimeShort(o.orderedAt)}</td>
-                      <td>
-                        <div className="font-medium">{o.customerName}</div>
-                        <div className="text-[11px] text-[var(--erp-muted)]">{o.customerPhone || '—'}</div>
-                      </td>
-                      <td>
-                        <div className="text-xs">{o.channel}</div>
-                        <div className="text-[11px] text-[var(--erp-muted)]">{o.branch.name}</div>
-                      </td>
-                      <td className="text-right tabular-nums font-medium">{formatMoney(o.totalAmount)}</td>
-                      <td className="text-right tabular-nums text-emerald-600">{formatMoney(o.paidAmount)}</td>
-                      <td className="text-right tabular-nums text-red-600 font-medium">{o.debtAmount > 0 ? formatMoney(o.debtAmount) : '—'}</td>
-                      <td><StatusBadge label={st.label} tone={st.tone} /></td>
-                      <td className="text-right whitespace-nowrap">
-                        <div className="inline-flex gap-1">
-                          {o.debtAmount > 0 && o.status === 'COMPLETED' && hasPerm('sales:create') && (
-                            <button type="button" onClick={() => collectDebt(o)} className="erp-btn erp-btn-outline text-[11px] py-1 px-2">
-                              <Wallet className="w-3 h-3" /> Thu nợ
-                            </button>
-                          )}
-                          {o.status === 'COMPLETED' && hasPerm('sales:cancel') && (
-                            <button type="button" onClick={() => returnOrder(o)} className="erp-btn erp-btn-ghost text-[11px] py-1 px-2 text-amber-600">
-                              <RotateCcw className="w-3 h-3" /> Trả hàng
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-[var(--erp-border)] text-xs text-[var(--erp-muted)]">
-          <span>Trang {page} / {totalPages}</span>
-          <div className="flex gap-1.5">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="erp-btn erp-btn-outline py-1 px-2.5 text-xs">Trước</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="erp-btn erp-btn-outline py-1 px-2.5 text-xs">Sau</button>
-          </div>
-        </div>
-      </div>
+      <DataTable
+        data={items}
+        columns={columns}
+        loading={loading}
+        searchValue={q}
+        onSearchChange={(val) => { setQ(val); setPage(1) }}
+        searchPlaceholder="Tìm mã đơn, tên khách, SĐT…"
+        toolbarLeft={
+          <select value={status} onChange={(e) => { setStatus(e.target.value); setPage(1) }} className="erp-input py-1.5 text-xs">
+            <option value="">Tất cả trạng thái</option>
+            <option value="COMPLETED">Hoàn tất</option>
+            <option value="RETURNED">Đã trả hàng</option>
+            <option value="CANCELLED">Đã hủy</option>
+          </select>
+        }
+        onExport={hasPerm('reports:export') ? () => { window.location.href = '/api/reports?type=sales&format=xlsx' } : undefined}
+        serverPagination={{ page, totalPages, totalItems, onPageChange: setPage }}
+      />
     </ErpShell>
   )
 }

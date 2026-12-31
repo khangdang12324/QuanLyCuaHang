@@ -1,25 +1,30 @@
 'use client'
 
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useSearchParams } from 'next/navigation'
 import {
   LayoutDashboard,
+  BarChart3,
   ShoppingCart,
   ReceiptText,
-  Truck,
-  Inbox,
-  Building2,
+  Users,
   Package,
   Warehouse,
   Barcode,
+  Truck,
+  ArrowLeftRight,
   Wrench,
   ShieldCheck,
   Cpu,
-  Users,
+  Building2,
+  Inbox,
+  Clock,
   Wallet,
-  BarChart3,
+  CreditCard,
+  TrendingUp,
   UserCog,
+  Shield,
   History,
   Settings,
   Search,
@@ -34,6 +39,8 @@ import {
   Store,
   Layers,
   Check,
+  ChevronDown,
+  ExternalLink,
 } from 'lucide-react'
 import { useErp } from './ErpProvider'
 import { CommandPalette } from './CommandPalette'
@@ -42,6 +49,7 @@ import { LoadingState, formatDateTimeShort } from './ui'
 interface NavItem {
   label: string
   href: string
+  matchPath?: string
   icon: React.ComponentType<{ className?: string }>
   perm?: string | string[]
   badgeKey?: 'pendingB2B'
@@ -57,83 +65,90 @@ const NAV_GROUPS: NavGroup[] = [
     label: 'Tổng quan',
     items: [
       { label: 'Dashboard', href: '/', icon: LayoutDashboard, perm: 'dashboard:view' },
+      { label: 'Báo cáo', href: '/reports', icon: BarChart3, perm: 'reports:view' },
     ],
   },
   {
-    label: 'Bán hàng',
+    label: 'Kinh doanh',
     items: [
       { label: 'Bán hàng POS', href: '/pos', icon: ShoppingCart, perm: 'sales:create' },
-      { label: 'Đơn bán & Hóa đơn', href: '/sales', icon: ReceiptText, perm: 'sales:view' },
+      { label: 'Đơn bán hàng', href: '/sales', icon: ReceiptText, perm: 'sales:view' },
+      { label: 'Khách hàng', href: '/crm', icon: Users, perm: 'crm:view' },
     ],
   },
   {
-    label: 'Mua hàng',
-    items: [
-      { label: 'Đơn đặt hàng', href: '/purchases', icon: Truck, perm: 'purchase:view' },
-    ],
-  },
-  {
-    label: 'Giao dịch doanh nghiệp',
-    items: [
-      { label: 'Hộp đơn B2B', href: '/b2b', icon: Inbox, perm: 'b2b:view', badgeKey: 'pendingB2B' },
-      { label: 'Danh bạ đối tác', href: '/directory', icon: Building2 },
-    ],
-  },
-  {
-    label: 'Hàng hóa & kho',
+    label: 'Kho hàng',
     items: [
       { label: 'Sản phẩm', href: '/products', icon: Package, perm: 'products:view' },
-      { label: 'Tồn kho & Chuyển kho', href: '/inventory', icon: Warehouse, perm: 'inventory:view' },
-      { label: 'Quản lý Serial', href: '/serials', icon: Barcode, perm: 'products:view' },
+      { label: 'Tồn kho', href: '/inventory', icon: Warehouse, perm: 'inventory:view' },
+      { label: 'Serial', href: '/serials', icon: Barcode, perm: 'products:view' },
+      { label: 'Nhập hàng', href: '/purchases', icon: Truck, perm: 'purchase:view' },
+      { label: 'Chuyển kho', href: '/inventory?tab=transfers', matchPath: '/inventory?tab=transfers', icon: ArrowLeftRight, perm: 'inventory:view' },
     ],
   },
   {
-    label: 'Dịch vụ kỹ thuật',
+    label: 'Kỹ thuật',
     items: [
-      { label: 'Phiếu sửa chữa', href: '/repairs', icon: Wrench, perm: 'repair:view' },
+      { label: 'Sửa chữa', href: '/repairs', icon: Wrench, perm: 'repair:view' },
       { label: 'Bảo hành', href: '/warranty', icon: ShieldCheck, perm: 'warranty:manage' },
-      { label: 'Build PC thông minh', href: '/pc-builder', icon: Cpu, perm: 'pcbuild:manage' },
+      { label: 'Build PC', href: '/pc-builder', icon: Cpu, perm: 'pcbuild:manage' },
     ],
   },
   {
-    label: 'Đối tượng',
+    label: 'Doanh nghiệp',
     items: [
-      { label: 'Khách hàng & NCC', href: '/crm', icon: Users, perm: 'crm:view' },
+      { label: 'Company Directory', href: '/directory', icon: Building2 },
+      { label: 'Giao dịch B2B', href: '/b2b', icon: Inbox, perm: 'b2b:view', badgeKey: 'pendingB2B' },
+      { label: 'Đơn chờ duyệt', href: '/b2b?box=pending', matchPath: '/b2b?box=pending', icon: Clock, perm: 'b2b:approve' },
     ],
   },
   {
     label: 'Tài chính',
     items: [
-      { label: 'Sổ quỹ & Công nợ', href: '/finance', icon: Wallet, perm: ['finance:view', 'debt:view'] },
+      { label: 'Sổ quỹ', href: '/finance?tab=cashbook', matchPath: '/finance?tab=cashbook', icon: Wallet, perm: ['finance:view', 'debt:view'] },
+      { label: 'Thu chi', href: '/finance?tab=expenses', matchPath: '/finance?tab=expenses', icon: CreditCard, perm: ['finance:view', 'debt:view'] },
+      { label: 'Công nợ', href: '/finance?tab=debts', matchPath: '/finance?tab=debts', icon: ReceiptText, perm: ['finance:view', 'debt:view'] },
+      { label: 'Lợi nhuận', href: '/reports?type=profit', matchPath: '/reports?type=profit', icon: TrendingUp, perm: 'profit:view' },
     ],
   },
   {
-    label: 'Báo cáo',
+    label: 'Hệ thống',
     items: [
-      { label: 'Báo cáo & Xuất Excel', href: '/reports', icon: BarChart3, perm: 'reports:view' },
-    ],
-  },
-  {
-    label: 'Quản trị',
-    items: [
-      { label: 'Nhân viên & Quyền', href: '/admin', icon: UserCog, perm: 'admin:users' },
+      { label: 'Nhân viên', href: '/admin', icon: UserCog, perm: 'admin:users' },
+      { label: 'Phân quyền', href: '/admin?tab=roles', matchPath: '/admin?tab=roles', icon: Shield, perm: 'admin:users' },
       { label: 'Nhật ký hoạt động', href: '/audit', icon: History, perm: 'admin:audit' },
-      { label: 'Cấu hình hệ thống', href: '/settings', icon: Settings, perm: 'admin:settings' },
+      { label: 'Cài đặt', href: '/settings', icon: Settings, perm: 'admin:settings' },
     ],
   },
 ]
 
-export function ErpShell({ children }: { children: React.ReactNode }) {
+function ShellInner({ children }: { children: React.ReactNode }) {
   const { session, loading, dark, toggleDark, switchContext, logout, hasPerm, setCommandOpen, refreshSession } = useErp()
   const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
+  const [accountOpen, setAccountOpen] = useState(false)
   const [notifs, setNotifs] = useState<Array<{ id: string; title: string; body: string; isRead: boolean; createdAt: string; link: string | null }>>([])
   const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const notifRef = useRef<HTMLDivElement>(null)
+  const accRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     setMobileOpen(false)
-  }, [pathname])
+    setNotifOpen(false)
+    setAccountOpen(false)
+  }, [pathname, searchParams])
+
+  // Close popovers on outside click
+  useEffect(() => {
+    const onDown = (e: MouseEvent) => {
+      if (notifRef.current && !notifRef.current.contains(e.target as Node)) setNotifOpen(false)
+      if (accRef.current && !accRef.current.contains(e.target as Node)) setAccountOpen(false)
+    }
+    document.addEventListener('mousedown', onDown)
+    return () => document.removeEventListener('mousedown', onDown)
+  }, [])
 
   const loadNotifications = async () => {
     const res = await fetch('/api/notifications')
@@ -146,6 +161,7 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
   const toggleNotifs = async () => {
     const next = !notifOpen
     setNotifOpen(next)
+    setAccountOpen(false)
     if (next) await loadNotifications()
   }
 
@@ -162,7 +178,9 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
   if (loading || !session) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[var(--erp-bg)]">
-        <LoadingState label="Đang xác thực phiên làm việc…" />
+        <div className="w-72">
+          <LoadingState label="Đang xác thực phiên làm việc…" rows={3} />
+        </div>
       </div>
     )
   }
@@ -172,58 +190,101 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
     items: g.items.filter((it) => !it.perm || hasPerm(it.perm)),
   })).filter((g) => g.items.length > 0)
 
-  const currentTitle =
-    NAV_GROUPS.flatMap((g) => g.items).find((it) => (it.href === '/' ? pathname === '/' : pathname.startsWith(it.href)))?.label ?? 'ERP'
+  const currentQuery = searchParams?.toString() ? `?${searchParams.toString()}` : ''
+  const fullPath = `${pathname}${currentQuery}`
+
+  const isItemActive = (item: NavItem) => {
+    if (item.matchPath) return fullPath === item.matchPath
+    if (item.href === '/') return pathname === '/'
+    if (pathname === item.href) {
+      // Avoid double-highlighting base route when a specific tab query matches another sibling
+      const hasSiblingQueryMatch = NAV_GROUPS.flatMap((g) => g.items).some(
+        (other) => other.matchPath && other.matchPath === fullPath && other.href !== item.href
+      )
+      return !hasSiblingQueryMatch
+    }
+    return false
+  }
+
+  const currentMeta = NAV_GROUPS.flatMap((g) => g.items.map((it) => ({ group: g.label, item: it }))).find(
+    (x) => isItemActive(x.item)
+  ) ?? NAV_GROUPS.flatMap((g) => g.items.map((it) => ({ group: g.label, item: it }))).find(
+    (x) => x.item.href !== '/' && pathname.startsWith(x.item.href.split('?')[0])
+  )
+
+  const initials = session.user.name
+    .split(' ')
+    .filter(Boolean)
+    .slice(-2)
+    .map((w) => w[0])
+    .join('')
+    .toUpperCase()
 
   const renderNav = (isMobile = false) => (
-    <div className="flex flex-col h-full">
-      <div className="h-14 flex items-center justify-between px-3 border-b border-[var(--erp-sidebar-border)] shrink-0">
-        <Link href="/" className="flex items-center gap-2.5 min-w-0 text-white font-semibold tracking-tight">
-          <div className="w-8 h-8 rounded-lg bg-blue-600 flex items-center justify-center shrink-0">
-            <Layers className="w-4 h-4 text-white" />
+    <div className="flex flex-col h-full bg-[var(--erp-sidebar-bg)] text-[var(--erp-sidebar-ink)]">
+      {/* Brand header */}
+      <div className="h-13 flex items-center justify-between px-3 border-b border-[var(--erp-sidebar-border)] shrink-0">
+        <Link href="/" className="flex items-center gap-2.5 min-w-0 group">
+          <div className="w-7 h-7 rounded-md bg-blue-600 flex items-center justify-center shrink-0 shadow-xs">
+            <Layers className="w-3.5 h-3.5 text-white" />
           </div>
           {(!collapsed || isMobile) && (
             <div className="truncate leading-tight">
-              <div className="text-sm font-semibold">QuanLyCuaHang</div>
-              <div className="text-[10px] text-blue-300 font-normal tracking-wider uppercase">ERP Platform</div>
+              <div className="text-[13px] font-semibold tracking-tight text-[var(--erp-ink)]">
+                QuanLyCuaHang
+              </div>
+              <div className="text-[10px] text-[var(--erp-muted)] font-medium">
+                ERP Workspace
+              </div>
             </div>
           )}
         </Link>
         {isMobile && (
-          <button type="button" onClick={() => setMobileOpen(false)} className="text-slate-400 hover:text-white p-1">
-            <X className="w-5 h-5" />
+          <button
+            type="button"
+            aria-label="Đóng menu"
+            onClick={() => setMobileOpen(false)}
+            className="erp-btn erp-btn-ghost p-1"
+          >
+            <X className="w-4 h-4" />
           </button>
         )}
       </div>
 
-      <nav className="flex-1 overflow-y-auto px-2 py-3 space-y-4">
+      {/* Navigation groups */}
+      <nav aria-label="Điều hướng chính" className="flex-1 overflow-y-auto px-2 py-2.5 space-y-3.5">
         {activeGroups.map((group) => (
           <div key={group.label}>
             {(!collapsed || isMobile) && (
-              <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+              <div className="px-2.5 mb-1 text-[10px] font-semibold uppercase tracking-wider text-[var(--erp-sidebar-label)]">
                 {group.label}
               </div>
             )}
             <div className="space-y-0.5">
               {group.items.map((item) => {
                 const Icon = item.icon
-                const active = item.href === '/' ? pathname === '/' : pathname.startsWith(item.href)
+                const active = isItemActive(item)
                 const badge = item.badgeKey ? session.badges[item.badgeKey] : 0
                 return (
                   <Link
-                    key={item.href}
+                    key={item.href + item.label}
                     href={item.href}
                     title={collapsed && !isMobile ? item.label : undefined}
-                    className={`flex items-center gap-2.5 px-2.5 py-2 rounded-md text-[13px] transition-colors ${
+                    className={`relative flex items-center gap-2.5 px-2.5 py-[6px] rounded-md text-[12.5px] transition-colors ${
                       active
-                        ? 'bg-blue-600 text-white font-medium'
-                        : 'text-slate-300 hover:bg-slate-800/80 hover:text-white'
+                        ? 'bg-[var(--erp-sidebar-active-bg)] text-[var(--erp-sidebar-active-ink)] font-medium'
+                        : 'text-[var(--erp-sidebar-ink)] hover:bg-[var(--erp-sidebar-hover)] hover:text-[var(--erp-sidebar-ink-active)]'
                     }`}
                   >
-                    <Icon className="w-4 h-4 shrink-0" />
-                    {(!collapsed || isMobile) && <span className="truncate flex-1">{item.label}</span>}
+                    {active && (
+                      <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-blue-600" />
+                    )}
+                    <Icon className={`w-[15px] h-[15px] shrink-0 ${active ? 'text-blue-600 dark:text-blue-400' : 'opacity-75'}`} />
+                    {(!collapsed || isMobile) && (
+                      <span className="truncate flex-1">{item.label}</span>
+                    )}
                     {(!collapsed || isMobile) && badge > 0 && (
-                      <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-500 text-slate-950">
+                      <span className="text-[10px] font-semibold px-1.5 py-[1px] rounded-full bg-amber-100 text-amber-800 dark:bg-amber-900/50 dark:text-amber-300 tabular-nums">
                         {badge}
                       </span>
                     )}
@@ -235,26 +296,30 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
 
-      <div className="p-2 border-t border-[var(--erp-sidebar-border)] shrink-0">
-        {!collapsed || isMobile ? (
+      {/* Footer */}
+      {(!collapsed || isMobile) && (
+        <div className="p-2 border-t border-[var(--erp-sidebar-border)] shrink-0">
           <Link
             href="/warranty-lookup"
-            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md text-xs text-slate-400 hover:text-white hover:bg-slate-800"
+            className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded-md text-[11.5px] text-[var(--erp-muted)] hover:text-[var(--erp-ink)] hover:bg-[var(--erp-sidebar-hover)] transition-colors"
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
-            <span>Trang tra cứu BH công khai</span>
+            <span className="flex items-center gap-2 truncate">
+              <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+              Tra cứu BH công khai
+            </span>
+            <ExternalLink className="w-3 h-3 shrink-0 opacity-60" />
           </Link>
-        ) : null}
-      </div>
+        </div>
+      )}
     </div>
   )
 
   return (
-    <div className="min-h-screen flex bg-[var(--erp-bg)] text-[var(--erp-ink)]">
+    <div className="min-h-screen flex bg-[var(--erp-bg)] text-[var(--erp-ink)] overflow-x-clip">
       {/* Desktop Sidebar */}
       <aside
-        className={`no-print hidden lg:flex flex-col shrink-0 bg-[var(--erp-sidebar-bg)] border-r border-[var(--erp-sidebar-border)] transition-all duration-200 sticky top-0 h-screen ${
-          collapsed ? 'w-[60px]' : 'w-[244px]'
+        className={`no-print hidden lg:flex flex-col shrink-0 border-r border-[var(--erp-sidebar-border)] transition-[width] duration-150 sticky top-0 h-screen ${
+          collapsed ? 'w-[54px]' : 'w-[228px]'
         }`}
       >
         {renderNav(false)}
@@ -263,23 +328,23 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
       {/* Mobile Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/50" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-64 max-w-[82vw] h-full bg-[var(--erp-sidebar-bg)] z-10">
+          <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
+          <aside className="relative w-[248px] max-w-[82vw] h-full border-r border-[var(--erp-sidebar-border)] z-10 shadow-xl">
             {renderNav(true)}
           </aside>
         </div>
       )}
 
-      {/* Main Content */}
+      {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="no-print sticky top-0 z-30 h-14 bg-[var(--erp-surface)] border-b border-[var(--erp-border)] px-3 sm:px-5 flex items-center gap-2 sm:gap-3">
+        <header className="no-print sticky top-0 z-30 h-13 bg-[var(--erp-surface)]/95 backdrop-blur-sm border-b border-[var(--erp-border)] px-3 sm:px-4 flex items-center gap-2">
           <button
             type="button"
             aria-label="Mở menu"
             onClick={() => setMobileOpen(true)}
             className="lg:hidden erp-btn erp-btn-ghost p-1.5"
           >
-            <Menu className="w-5 h-5" />
+            <Menu className="w-4 h-4" />
           </button>
           <button
             type="button"
@@ -291,39 +356,46 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
           </button>
 
           {/* Breadcrumb */}
-          <div className="hidden md:flex items-center gap-1.5 text-xs text-[var(--erp-muted)] min-w-0">
-            <span className="truncate">{session.company.name}</span>
-            <span>/</span>
-            <span className="font-medium text-[var(--erp-ink)] truncate">{currentTitle}</span>
+          <div className="hidden md:flex items-center gap-1.5 text-xs text-[var(--erp-muted)] min-w-0 shrink">
+            {currentMeta && (
+              <>
+                <span className="truncate hidden xl:inline">{currentMeta.group}</span>
+                <span className="hidden xl:inline text-[var(--erp-border-strong)]">/</span>
+              </>
+            )}
+            <span className="font-medium text-[var(--erp-ink)] truncate">
+              {currentMeta?.item.label ?? 'ERP'}
+            </span>
           </div>
 
-          {/* Global Search Trigger */}
+          <div className="flex-1 min-w-[8px]" />
+
+          {/* Command Palette Trigger */}
           <button
             type="button"
             onClick={() => setCommandOpen(true)}
-            className="flex-1 max-w-md ml-auto md:ml-2 flex items-center gap-2 px-3 py-1.5 rounded-md border border-[var(--erp-border)] bg-[var(--erp-surface-muted)] text-xs text-[var(--erp-muted)] hover:border-[var(--erp-primary)] transition-colors"
+            className="flex items-center gap-2 px-2.5 py-1.5 rounded-md border border-[var(--erp-border)] bg-[var(--erp-surface-subtle)] text-xs text-[var(--erp-muted)] hover:border-[var(--erp-border-strong)] hover:text-[var(--erp-ink)] transition-colors w-auto sm:w-52 md:w-60"
           >
             <Search className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">Tìm kiếm toàn hệ thống…</span>
-            <kbd className="hidden sm:inline-block ml-auto px-1.5 py-0.5 text-[10px] border border-[var(--erp-border)] rounded bg-[var(--erp-surface)]">
-              Ctrl K
-            </kbd>
+            <span className="hidden sm:inline truncate">Tìm kiếm…</span>
+            <span className="hidden sm:inline-flex items-center gap-0.5 ml-auto">
+              <kbd className="erp-kbd">Ctrl</kbd>
+              <kbd className="erp-kbd">K</kbd>
+            </span>
           </button>
 
           {/* Company Switcher */}
           {session.companies.length > 1 && (
-            <div className="hidden xl:flex items-center gap-1.5">
-              <Building2 className="w-3.5 h-3.5 text-[var(--erp-muted)]" />
+            <div className="hidden xl:flex items-center gap-1.5 pl-1">
+              <Building2 className="w-3.5 h-3.5 text-[var(--erp-muted)] shrink-0" />
               <select
                 aria-label="Chuyển đổi công ty"
                 value={session.company.id}
                 onChange={(e) => switchContext({ companyId: e.target.value })}
-                className="erp-input py-1 text-xs max-w-[170px]"
+                className="erp-input py-1 text-xs max-w-[155px]"
               >
                 {session.companies.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
+                  <option key={c.id} value={c.id}>{c.name}</option>
                 ))}
               </select>
             </div>
@@ -331,25 +403,23 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
 
           {/* Branch Switcher */}
           <div className="hidden sm:flex items-center gap-1.5">
-            <Store className="w-3.5 h-3.5 text-[var(--erp-muted)]" />
+            <Store className="w-3.5 h-3.5 text-[var(--erp-muted)] shrink-0" />
             <select
               aria-label="Chuyển đổi chi nhánh"
               disabled={!session.canAccessAllBranches}
               value={session.activeBranchId ?? 'ALL'}
               onChange={(e) => switchContext({ branchId: e.target.value === 'ALL' ? null : e.target.value })}
-              className="erp-input py-1 text-xs max-w-[170px]"
+              className="erp-input py-1 text-xs max-w-[155px]"
             >
               {session.canAccessAllBranches && <option value="ALL">Tất cả chi nhánh</option>}
               {session.branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.name}
-                </option>
+                <option key={b.id} value={b.id}>{b.name}</option>
               ))}
             </select>
           </div>
 
-          {/* Notifications */}
-          <div className="relative">
+          {/* Notifications Popover */}
+          <div className="relative" ref={notifRef}>
             <button
               type="button"
               aria-label="Trung tâm thông báo"
@@ -358,20 +428,20 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
             >
               <Bell className="w-4 h-4" />
               {session.badges.unreadNotifications > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 rounded-full bg-red-600 text-white text-[10px] font-semibold flex items-center justify-center">
+                <span className="absolute top-0.5 right-0.5 min-w-[14px] h-3.5 px-1 rounded-full bg-red-600 text-white text-[9px] font-semibold flex items-center justify-center tabular-nums">
                   {session.badges.unreadNotifications}
                 </span>
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 erp-card shadow-xl z-50 overflow-hidden">
-                <div className="flex items-center justify-between px-3 py-2.5 border-b border-[var(--erp-border)]">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 erp-card shadow-lg z-50 overflow-hidden">
+                <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--erp-border)] bg-[var(--erp-surface-subtle)]">
                   <span className="text-xs font-semibold">Thông báo</span>
                   <button type="button" onClick={markAllRead} className="text-[11px] text-blue-600 hover:underline flex items-center gap-1">
-                    <Check className="w-3 h-3" /> Đánh dấu đã đọc
+                    <Check className="w-3 h-3" /> Đọc tất cả
                   </button>
                 </div>
-                <div className="max-h-80 overflow-y-auto">
+                <div className="max-h-80 overflow-y-auto divide-y divide-[var(--erp-border)]">
                   {notifs.length === 0 ? (
                     <div className="p-6 text-center text-xs text-[var(--erp-muted)]">Không có thông báo mới.</div>
                   ) : (
@@ -380,13 +450,13 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
                         key={n.id}
                         href={n.link || '/'}
                         onClick={() => setNotifOpen(false)}
-                        className={`block px-3 py-2.5 border-b border-[var(--erp-border)] last:border-none hover:bg-[var(--erp-surface-muted)] ${
-                          n.isRead ? 'opacity-70' : 'bg-blue-50/40 dark:bg-blue-950/20'
+                        className={`block px-3 py-2.5 hover:bg-[var(--erp-surface-hover)] transition-colors ${
+                          n.isRead ? 'opacity-65' : 'bg-[var(--erp-primary-soft)]/50'
                         }`}
                       >
-                        <div className="text-xs font-medium">{n.title}</div>
+                        <div className="text-xs font-medium text-[var(--erp-ink)]">{n.title}</div>
                         <div className="text-[11px] text-[var(--erp-muted)] mt-0.5">{n.body}</div>
-                        <div className="text-[10px] text-[var(--erp-muted)] mt-1">{formatDateTimeShort(n.createdAt)}</div>
+                        <div className="text-[10px] text-[var(--erp-muted)] mt-1 tabular-nums">{formatDateTimeShort(n.createdAt)}</div>
                       </Link>
                     ))
                   )}
@@ -405,36 +475,90 @@ export function ErpShell({ children }: { children: React.ReactNode }) {
             {dark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>
 
-          {/* Profile & Logout */}
-          <div className="flex items-center gap-2 pl-2 border-l border-[var(--erp-border)]">
-            <div className="w-7 h-7 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-200 flex items-center justify-center text-xs font-semibold shrink-0">
-              {session.user.name
-                .split(' ')
-                .slice(-2)
-                .map((w) => w[0])
-                .join('')
-                .toUpperCase()}
-            </div>
-            <div className="hidden md:block leading-tight">
-              <div className="text-xs font-medium max-w-[130px] truncate">{session.user.name}</div>
-              <div className="text-[10px] text-[var(--erp-muted)] truncate">{session.user.roleName}</div>
-            </div>
+          {/* Account Menu */}
+          <div className="relative pl-1.5 border-l border-[var(--erp-border)]" ref={accRef}>
             <button
               type="button"
-              title="Đăng xuất"
-              aria-label="Đăng xuất"
-              onClick={logout}
-              className="erp-btn erp-btn-ghost p-1.5 text-[var(--erp-muted)] hover:text-red-600"
+              onClick={() => { setAccountOpen((v) => !v); setNotifOpen(false) }}
+              className="flex items-center gap-2 px-1.5 py-1 rounded-md hover:bg-[var(--erp-surface-hover)] transition-colors"
+              aria-expanded={accountOpen}
             >
-              <LogOut className="w-4 h-4" />
+              <div className="w-7 h-7 rounded-full bg-blue-600/10 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300 border border-blue-200/70 dark:border-blue-800/70 flex items-center justify-center text-[11px] font-semibold shrink-0">
+                {initials}
+              </div>
+              <div className="hidden md:block text-left leading-tight">
+                <div className="text-xs font-medium max-w-[115px] truncate">{session.user.name}</div>
+                <div className="text-[10px] text-[var(--erp-muted)] truncate">{session.user.roleName}</div>
+              </div>
+              <ChevronDown className="w-3 h-3 text-[var(--erp-muted)] hidden md:block" />
             </button>
+
+            {accountOpen && (
+              <div className="absolute right-0 mt-2 w-60 erp-card shadow-lg z-50 overflow-hidden py-1 text-xs">
+                <div className="px-3 py-2 border-b border-[var(--erp-border)]">
+                  <div className="font-semibold text-[var(--erp-ink)] truncate">{session.user.name}</div>
+                  <div className="text-[11px] text-[var(--erp-muted)] truncate">{session.user.email}</div>
+                  <div className="text-[10px] text-blue-600 dark:text-blue-400 font-medium mt-0.5">
+                    {session.user.roleName} · {session.company.name}
+                  </div>
+                </div>
+                {session.companies.length > 1 && (
+                  <div className="px-2 py-1.5 border-b border-[var(--erp-border)]">
+                    <div className="px-1.5 text-[10px] font-semibold uppercase tracking-wider text-[var(--erp-muted)] mb-1">
+                      Chuyển doanh nghiệp
+                    </div>
+                    {session.companies.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => switchContext({ companyId: c.id })}
+                        className={`w-full text-left px-2 py-1.5 rounded flex items-center justify-between hover:bg-[var(--erp-surface-hover)] ${
+                          c.id === session.company.id ? 'text-blue-600 font-medium' : ''
+                        }`}
+                      >
+                        <span className="truncate">{c.name}</span>
+                        {c.id === session.company.id && <Check className="w-3 h-3 shrink-0" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+                <Link href="/settings" className="flex items-center gap-2 px-3 py-2 hover:bg-[var(--erp-surface-hover)]">
+                  <Settings className="w-3.5 h-3.5 text-[var(--erp-muted)]" /> Cài đặt doanh nghiệp
+                </Link>
+                <button
+                  type="button"
+                  onClick={logout}
+                  className="w-full flex items-center gap-2 px-3 py-2 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30"
+                >
+                  <LogOut className="w-3.5 h-3.5" /> Đăng xuất
+                </button>
+              </div>
+            )}
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-5 max-w-[1680px] w-full mx-auto">{children}</main>
+        <main className="flex-1 p-3.5 sm:p-5 max-w-[1600px] w-full mx-auto min-w-0">
+          {children}
+        </main>
       </div>
 
       <CommandPalette />
     </div>
+  )
+}
+
+export function ErpShell({ children }: { children: React.ReactNode }) {
+  return (
+    <React.Suspense
+      fallback={
+        <div className="min-h-screen flex items-center justify-center bg-[var(--erp-bg)]">
+          <div className="w-72">
+            <LoadingState label="Đang tải giao diện…" rows={3} />
+          </div>
+        </div>
+      }
+    >
+      <ShellInner>{children}</ShellInner>
+    </React.Suspense>
   )
 }

@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useEffect, useState, useCallback } from 'react'
+import { useSearchParams } from 'next/navigation'
 import { Inbox, Send, Clock, FileText, CheckCircle2, XCircle, Plus, MessageSquare } from 'lucide-react'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { PageHeader, LoadingState, EmptyState, StatusBadge, formatMoney, formatDateTimeShort } from '@/components/erp/ui'
@@ -10,9 +11,14 @@ import { B2B_STATUS_LABEL, B2B_TYPE_LABEL } from '@/lib/state-machines'
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type TxRow = Record<string, any>
 
-export default function B2BPage() {
+function B2BInner() {
   const { session, hasPerm, toast, refreshSession } = useErp()
-  const [box, setBox] = useState('inbox')
+  const sp = useSearchParams()
+  const [box, setBox] = useState(sp.get('box') || 'inbox')
+  useEffect(() => {
+    const b = sp.get('box')
+    if (b) setBox(b)
+  }, [sp])
   const [items, setItems] = useState<TxRow[]>([])
   const [partners, setPartners] = useState<TxRow[]>([])
   const [counts, setCounts] = useState({ inbox: 0, outbox: 0, unread: 0, pending: 0 })
@@ -283,4 +289,8 @@ export default function B2BPage() {
       )}
     </ErpShell>
   )
+}
+
+export default function B2BPage() {
+  return <React.Suspense fallback={null}><B2BInner /></React.Suspense>
 }

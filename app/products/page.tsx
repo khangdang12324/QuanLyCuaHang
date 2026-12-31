@@ -1,9 +1,11 @@
 'use client'
 
-import React, { useEffect, useState, useCallback } from 'react'
-import { Plus, Search, X } from 'lucide-react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
+import { Plus, X } from 'lucide-react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
-import { PageHeader, LoadingState, EmptyState, StatusBadge, formatMoney } from '@/components/erp/ui'
+import { DataTable } from '@/components/erp/DataTable'
+import { PageHeader, StatusBadge, formatMoney } from '@/components/erp/ui'
 import { useErp } from '@/components/erp/ErpProvider'
 
 interface ProductRow {
@@ -33,20 +35,12 @@ export default function ProductsPage() {
   const [categoryId, setCategoryId] = useState('')
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [totalItems, setTotalItems] = useState(0)
   const [loading, setLoading] = useState(true)
   const [showAdd, setShowAdd] = useState(false)
   const [form, setForm] = useState({
-    sku: '',
-    name: '',
-    productType: 'SSD',
-    categoryId: '',
-    brandId: '',
-    costPrice: 0,
-    retailPrice: 0,
-    warrantyMonths: 12,
-    minStock: 2,
-    trackSerial: false,
-    initialStock: 0,
+    sku: '', name: '', productType: 'SSD', categoryId: '', brandId: '',
+    costPrice: 0, retailPrice: 0, warrantyMonths: 12, minStock: 2, trackSerial: false, initialStock: 0,
   })
 
   const load = useCallback(async () => {
@@ -61,6 +55,7 @@ export default function ProductsPage() {
       setCategories(json.data.categories ?? [])
       setBrands(json.data.brands ?? [])
       setTotalPages(json.data.meta.totalPages ?? 1)
+      setTotalItems(json.data.meta.total ?? 0)
     }
     setLoading(false)
   }, [page, q, categoryId, session?.company.id, session?.activeBranchId])
@@ -84,93 +79,109 @@ export default function ProductsPage() {
     load()
   }
 
+  const canSeeCost = hasPerm('cost:view')
+
+  const columns = useMemo<ColumnDef<ProductRow>[]>(() => [
+    {
+      accessorKey: 'name',
+      header: 'SKU / Sản phẩm',
+      cell: ({ row }) => (
+        <div>
+          <div className="font-medium text-xs flex items-center gap-1.5">
+            <span>{row.original.name}</span>
+            {row.original.trackSerial && <StatusBadge label="Serial" tone="purple" />}
+          </div>
+          <div className="text-[11px] font-mono text-[var(--erp-muted)]">
+            {row.original.sku}{row.original.barcode ? ` · ${row.original.barcode}` : ''}
+          </div>
+        </div>
+      ),
+    },
+    {
+      id: 'category',
+      header: 'Danh mục / Hãng',
+      cell: ({ row }) => (
+        <div className="text-xs">
+          <div>{row.original.category?.name ?? '—'}</div>
+          <div className="text-[11px] text-[var(--erp-muted)]">{row.original.brand?.name ?? '—'}</div>
+        </div>
+      ),
+    },
+    ...(canSeeCost ? [{
+      accessorKey: 'costPrice',
+      header: 'Giá vốn',
+      meta: { align: 'right' as const },
+      cell: ({ row }: { row: { original: ProductRow } }) => <span className="tabular-nums text-[var(--erp-muted)]">{formatMoney(row.original.costPrice)}</span>,
+    }] : []),
+    {
+      accessorKey: 'retailPrice',
+      header: 'Giá bán lẻ',
+      meta: { align: 'right' },
+      cell: ({ row }) => <span className="tabular-nums font-semibold">{formatMoney(row.original.retailPrice)}</span>,
+    },
+    {
+      accessorKey: 'wholesalePrice',
+      header: 'Giá sỉ',
+      meta: { align: 'right' },
+      cell: ({ row }) => <span className="tabular-nums text-xs">{formatMoney(row.original.wholesalePrice)}</span>,
+    },
+    {
+      accessorKey: 'availableStock',
+      header: 'Tồn khả dụng',
+      cell: ({ row }) => (
+        <StatusBadge
+          label={String(row.original.availableStock)}
+          tone={row.original.availableStock <= 0 ? 'red' : row.original.availableStock <= row.original.minStock ? 'amber' : 'green'}
+          dot
+        />
+      ),
+    },
+    {
+      accessorKey: 'warrantyMonths',
+      header: 'Bảo hành',
+      cell: ({ row }) => <span className="text-xs text-[var(--erp-muted)] tabular-nums">{row.original.warrantyMonths} tháng</span>,
+    },
+  ], [canSeeCost])
+
   return (
     <ErpShell>
       <PageHeader
-        title="Danh sách sản phẩm"
+        title="Danh mục sản phẩm"
         subtitle="Quản lý SKU, bảng giá, nhóm hàng, bảo hành và cờ theo dõi serial"
         actions={
           hasPerm('products:manage') && (
-            <button type="button" onClick={() => setShowAdd(true)} className="erp-btn erp-btn-primary text-xs">
+            <button type="button" onClick={() => setShowAdd(true)} className="erp-btn erp-btn-primary erp-btn-sm">
               <Plus className="w-3.5 h-3.5" /> Thêm sản phẩm
             </button>
           )
         }
       />
 
-      <div className="erp-card p-3 mb-4 flex flex-wrap gap-2 items-center">
-        <div className="flex items-center gap-2 flex-1 min-w-[200px]">
-          <Search className="w-4 h-4 text-[var(--erp-muted)]" />
-          <input value={q} onChange={(e) => { setQ(e.target.value); setPage(1) }} placeholder="Tìm tên, SKU, barcode…" className="erp-input flex-1 text-xs" />
-        </div>
-        <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1) }} className="erp-input text-xs">
-          <option value="">Tất cả danh mục</option>
-          {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-        </select>
-      </div>
-
-      <div className="erp-card overflow-hidden">
-        {loading ? <LoadingState /> : items.length === 0 ? <EmptyState /> : (
-          <div className="overflow-x-auto">
-            <table className="erp-table">
-              <thead>
-                <tr>
-                  <th>SKU / Sản phẩm</th>
-                  <th>Danh mục / Hãng</th>
-                  {hasPerm('cost:view') && <th className="text-right">Giá vốn</th>}
-                  <th className="text-right">Giá bán lẻ</th>
-                  <th className="text-right">Giá sỉ</th>
-                  <th>Tồn kho</th>
-                  <th>Bảo hành</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((p) => (
-                  <tr key={p.id}>
-                    <td>
-                      <div className="font-medium flex items-center gap-1.5">
-                        <span>{p.name}</span>
-                        {p.trackSerial && <StatusBadge label="Serial" tone="purple" />}
-                      </div>
-                      <div className="text-[11px] font-mono text-[var(--erp-muted)]">{p.sku}{p.barcode ? ` · ${p.barcode}` : ''}</div>
-                    </td>
-                    <td className="text-xs">
-                      <div>{p.category?.name ?? '—'}</div>
-                      <div className="text-[11px] text-[var(--erp-muted)]">{p.brand?.name ?? '—'}</div>
-                    </td>
-                    {hasPerm('cost:view') && <td className="text-right tabular-nums text-[var(--erp-muted)]">{formatMoney(p.costPrice)}</td>}
-                    <td className="text-right tabular-nums font-medium">{formatMoney(p.retailPrice)}</td>
-                    <td className="text-right tabular-nums text-xs">{formatMoney(p.wholesalePrice)}</td>
-                    <td>
-                      <StatusBadge
-                        label={`${p.availableStock} khả dụng`}
-                        tone={p.availableStock <= 0 ? 'red' : p.availableStock <= p.minStock ? 'amber' : 'green'}
-                      />
-                    </td>
-                    <td className="text-xs text-[var(--erp-muted)]">{p.warrantyMonths} tháng</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-        <div className="flex items-center justify-between px-4 py-2.5 border-t border-[var(--erp-border)] text-xs text-[var(--erp-muted)]">
-          <span>Trang {page} / {totalPages}</span>
-          <div className="flex gap-1.5">
-            <button type="button" disabled={page <= 1} onClick={() => setPage((p) => p - 1)} className="erp-btn erp-btn-outline py-1 px-2.5 text-xs">Trước</button>
-            <button type="button" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)} className="erp-btn erp-btn-outline py-1 px-2.5 text-xs">Sau</button>
-          </div>
-        </div>
-      </div>
+      <DataTable
+        data={items}
+        columns={columns}
+        loading={loading}
+        searchValue={q}
+        onSearchChange={(val) => { setQ(val); setPage(1) }}
+        searchPlaceholder="Tìm tên, SKU, barcode…"
+        toolbarLeft={
+          <select value={categoryId} onChange={(e) => { setCategoryId(e.target.value); setPage(1) }} className="erp-input py-1.5 text-xs">
+            <option value="">Tất cả danh mục</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        }
+        onExport={hasPerm('reports:export') ? () => { window.location.href = '/api/reports?type=inventory&format=xlsx' } : undefined}
+        serverPagination={{ page, totalPages, totalItems, onPageChange: setPage }}
+      />
 
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
-          <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-lg p-5 space-y-3">
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
+          <form onSubmit={submit} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-lg p-5 space-y-3 text-xs shadow-xl">
             <div className="flex items-center justify-between border-b border-[var(--erp-border)] pb-2.5">
               <h3 className="text-sm font-semibold">Thêm sản phẩm mới</h3>
-              <button type="button" onClick={() => setShowAdd(false)}><X className="w-4 h-4" /></button>
+              <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-ghost p-1"><X className="w-4 h-4" /></button>
             </div>
-            <div className="grid grid-cols-2 gap-3 text-xs">
+            <div className="grid grid-cols-2 gap-3">
               <label>SKU *<input required value={form.sku} onChange={(e) => setForm({ ...form, sku: e.target.value })} className="erp-input w-full mt-1" /></label>
               <label>Loại<select value={form.productType} onChange={(e) => setForm({ ...form, productType: e.target.value })} className="erp-input w-full mt-1">{['LAPTOP','DESKTOP','CPU','MAINBOARD','RAM','VGA','SSD','HDD','PSU','CASE','COOLER','MONITOR','KEYBOARD','MOUSE','NETWORK','PRINTER','ACCESSORY','SOFTWARE','SERVICE'].map((t) => <option key={t}>{t}</option>)}</select></label>
               <label className="col-span-2">Tên sản phẩm *<input required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className="erp-input w-full mt-1" /></label>
@@ -182,9 +193,9 @@ export default function ProductsPage() {
               <label>Tồn ban đầu<input type="number" min={0} value={form.initialStock} onChange={(e) => setForm({ ...form, initialStock: Number(e.target.value) })} className="erp-input w-full mt-1" /></label>
               <label className="col-span-2 flex items-center gap-2"><input type="checkbox" checked={form.trackSerial} onChange={(e) => setForm({ ...form, trackSerial: e.target.checked })} /> Theo dõi từng số serial / IMEI</label>
             </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-outline text-xs">Hủy</button>
-              <button type="submit" className="erp-btn erp-btn-primary text-xs">Lưu sản phẩm</button>
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--erp-border)]">
+              <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-outline">Hủy</button>
+              <button type="submit" className="erp-btn erp-btn-primary">Lưu sản phẩm</button>
             </div>
           </form>
         </div>

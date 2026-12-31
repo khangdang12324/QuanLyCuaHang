@@ -1,10 +1,12 @@
 'use client'
 
-import React, { useEffect, useState, useCallback } from 'react'
+import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import Link from 'next/link'
-import { Plus, Search, ExternalLink } from 'lucide-react'
+import { Plus, ExternalLink, X } from 'lucide-react'
+import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
-import { PageHeader, LoadingState, EmptyState, StatusBadge, formatDateShort } from '@/components/erp/ui'
+import { DataTable } from '@/components/erp/DataTable'
+import { PageHeader, StatusBadge, formatDateShort } from '@/components/erp/ui'
 import { useErp } from '@/components/erp/ErpProvider'
 import { WARRANTY_STATUS_LABEL, WARRANTY_TRANSITIONS, type WarrantyStatus } from '@/lib/state-machines'
 
@@ -22,10 +24,7 @@ export default function WarrantyPage() {
   const load = useCallback(async () => {
     setLoading(true)
     const res = await fetch(`/api/warranty?q=${encodeURIComponent(q)}`)
-    if (res.ok) {
-      const json = await res.json()
-      setItems(json.data.items ?? [])
-    }
+    if (res.ok) setItems((await res.json()).data.items ?? [])
     setLoading(false)
   }, [q, session?.company.id])
 
@@ -47,7 +46,7 @@ export default function WarrantyPage() {
     load()
   }
 
-  const transition = async (w: WRow, status: string) => {
+  const transition = useCallback(async (w: WRow, status: string) => {
     const res = await fetch(`/api/warranty/${w.id}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
@@ -57,7 +56,57 @@ export default function WarrantyPage() {
     if (!res.ok) return toast(json.error || 'Lỗi chuyển trạng thái.', 'error')
     toast(`Đã chuyển sang ${WARRANTY_STATUS_LABEL[status] ?? status}`, 'success')
     load()
-  }
+  }, [load, toast])
+
+  const columns = useMemo<ColumnDef<WRow>[]>(() => [
+    { accessorKey: 'warrantyCode', header: 'Mã BH', cell: ({ row }) => <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{row.original.warrantyCode}</span> },
+    {
+      accessorKey: 'productName',
+      header: 'Thiết bị / Serial',
+      cell: ({ row }) => (
+        <div>
+          <div className="font-medium text-xs">{row.original.productName}</div>
+          <div className="text-[11px] font-mono text-[var(--erp-muted)]">
+            {row.original.serialNumber || '—'}{row.original.replacementSerialNumber ? ` → ${row.original.replacementSerialNumber}` : ''}
+          </div>
+        </div>
+      ),
+    },
+    {
+      accessorKey: 'customerName',
+      header: 'Khách hàng',
+      cell: ({ row }) => (
+        <div>
+          <div className="text-xs">{row.original.customerName}</div>
+          <div className="text-[11px] text-[var(--erp-muted)]">{row.original.customerPhone}</div>
+        </div>
+      ),
+    },
+    { accessorKey: 'serviceType', header: 'Hình thức', cell: ({ row }) => <StatusBadge label={row.original.serviceType} tone="neutral" /> },
+    { accessorKey: 'warrantyEndAt', header: 'Hạn BH', cell: ({ row }) => <span className="text-xs tabular-nums">{formatDateShort(row.original.warrantyEndAt)}</span> },
+    {
+      accessorKey: 'status',
+      header: 'Trạng thái',
+      cell: ({ row }) => <StatusBadge label={WARRANTY_STATUS_LABEL[row.original.status] ?? row.original.status} tone={row.original.status === 'COMPLETED' || row.original.status === 'REPLACED' ? 'green' : row.original.status === 'REJECTED' ? 'red' : 'blue'} dot />,
+    },
+    {
+      id: 'actions',
+      header: 'Chuyển trạng thái',
+      enableSorting: false,
+      meta: { align: 'right' },
+      cell: ({ row }) => {
+        const w = row.original
+        const nexts = WARRANTY_TRANSITIONS[w.status as WarrantyStatus] ?? []
+        if (!nexts.length) return <span className="text-[11px] text-[var(--erp-muted)]">Hoàn tất</span>
+        return (
+          <select value="" onChange={(e) => { if (e.target.value) transition(w, e.target.value) }} className="erp-input py-1 text-[11px]">
+            <option value="">Cập nhật…</option>
+            {nexts.map((st) => <option key={st} value={st}>{WARRANTY_STATUS_LABEL[st]}</option>)}
+          </select>
+        )
+      },
+    },
+  ], [transition])
 
   return (
     <ErpShell>
@@ -65,59 +114,22 @@ export default function WarrantyPage() {
         title="Quản lý bảo hành"
         subtitle="Theo dõi bảo hành theo serial, đổi mới thiết bị, gửi bảo hành nhà cung cấp"
         actions={
-          <div className="flex gap-2">
-            <Link href="/warranty-lookup" className="erp-btn erp-btn-outline text-xs"><ExternalLink className="w-3.5 h-3.5" /> Trang tra cứu công khai</Link>
-            <button type="button" onClick={() => setShowAdd(true)} className="erp-btn erp-btn-primary text-xs"><Plus className="w-3.5 h-3.5" /> Tiếp nhận bảo hành</button>
-          </div>
+          <>
+            <Link href="/warranty-lookup" className="erp-btn erp-btn-outline erp-btn-sm"><ExternalLink className="w-3.5 h-3.5" /> Tra cứu công khai</Link>
+            <button type="button" onClick={() => setShowAdd(true)} className="erp-btn erp-btn-primary erp-btn-sm"><Plus className="w-3.5 h-3.5" /> Tiếp nhận bảo hành</button>
+          </>
         }
       />
 
-      <div className="erp-card p-3 mb-4 flex items-center gap-2">
-        <Search className="w-4 h-4 text-[var(--erp-muted)]" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Tìm mã BH, số serial, SĐT, mã hóa đơn…" className="flex-1 bg-transparent outline-none text-xs" />
-      </div>
-
-      <div className="erp-card overflow-hidden">
-        {loading ? <LoadingState /> : items.length === 0 ? <EmptyState /> : (
-          <div className="overflow-x-auto">
-            <table className="erp-table">
-              <thead><tr><th>Mã BH</th><th>Thiết bị / Serial</th><th>Khách hàng</th><th>Hình thức</th><th>Hạn BH</th><th>Trạng thái</th><th className="text-right">Cập nhật</th></tr></thead>
-              <tbody>
-                {items.map((w) => (
-                  <tr key={w.id}>
-                    <td className="font-mono font-medium text-blue-600">{w.warrantyCode}</td>
-                    <td>
-                      <div className="font-medium text-xs">{w.productName}</div>
-                      <div className="text-[11px] font-mono text-[var(--erp-muted)]">{w.serialNumber || '—'}{w.replacementSerialNumber ? ` → ${w.replacementSerialNumber}` : ''}</div>
-                    </td>
-                    <td><div className="text-xs">{w.customerName}</div><div className="text-[11px] text-[var(--erp-muted)]">{w.customerPhone}</div></td>
-                    <td className="text-xs">{w.serviceType}</td>
-                    <td className="text-xs">{formatDateShort(w.warrantyEndAt)}</td>
-                    <td><StatusBadge label={WARRANTY_STATUS_LABEL[w.status] ?? w.status} tone={w.status === 'COMPLETED' || w.status === 'REPLACED' ? 'green' : w.status === 'REJECTED' ? 'red' : 'blue'} /></td>
-                    <td className="text-right">
-                      <select
-                        value=""
-                        onChange={(e) => { if (e.target.value) transition(w, e.target.value) }}
-                        className="erp-input py-1 text-[11px]"
-                      >
-                        <option value="">Chuyển trạng thái…</option>
-                        {(WARRANTY_TRANSITIONS[w.status as WarrantyStatus] ?? []).map((st) => (
-                          <option key={st} value={st}>{WARRANTY_STATUS_LABEL[st]}</option>
-                        ))}
-                      </select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+      <DataTable data={items} columns={columns} loading={loading} searchValue={q} onSearchChange={setQ} searchPlaceholder="Tìm mã BH, serial, SĐT, mã hóa đơn…" />
 
       {showAdd && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
-          <form onSubmit={create} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-md p-5 space-y-3 text-xs">
-            <h3 className="text-sm font-semibold">Tiếp nhận bảo hành</h3>
+        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={() => setShowAdd(false)}>
+          <form onSubmit={create} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-md p-5 space-y-3 text-xs shadow-xl">
+            <div className="flex items-center justify-between border-b border-[var(--erp-border)] pb-2.5">
+              <h3 className="text-sm font-semibold">Tiếp nhận bảo hành</h3>
+              <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-ghost p-1"><X className="w-4 h-4" /></button>
+            </div>
             <label className="block">Khách hàng *<input required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} className="erp-input w-full mt-1" /></label>
             <label className="block">SĐT *<input required value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} className="erp-input w-full mt-1" /></label>
             <label className="block">Sản phẩm *<input required value={form.productName} onChange={(e) => setForm({ ...form, productName: e.target.value })} className="erp-input w-full mt-1" /></label>
@@ -126,7 +138,7 @@ export default function WarrantyPage() {
               <label>Hình thức<select value={form.serviceType} onChange={(e) => setForm({ ...form, serviceType: e.target.value })} className="erp-input w-full mt-1"><option value="STORE">Tại cửa hàng</option><option value="SUPPLIER">Gửi NCC</option><option value="PARTNER">Gửi đối tác</option></select></label>
             </div>
             <label className="block">Mô tả lỗi *<textarea required rows={2} value={form.issue} onChange={(e) => setForm({ ...form, issue: e.target.value })} className="erp-input w-full mt-1" /></label>
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--erp-border)]">
               <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-outline">Hủy</button>
               <button type="submit" className="erp-btn erp-btn-primary">Tạo phiếu BH</button>
             </div>

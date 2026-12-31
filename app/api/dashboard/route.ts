@@ -41,6 +41,9 @@ function resolveDateRange(preset: string, customFrom?: string | null, customTo?:
     case 'year':
       start.setMonth(0, 1)
       break
+    case '12m':
+      start.setDate(start.getDate() - 364)
+      break
     case 'custom':
       if (customFrom) start = new Date(`${customFrom}T00:00:00+07:00`)
       if (customTo) end.setTime(new Date(`${customTo}T23:59:59+07:00`).getTime())
