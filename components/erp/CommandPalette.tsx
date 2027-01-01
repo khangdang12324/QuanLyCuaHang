@@ -50,10 +50,10 @@ export function CommandPalette() {
 
   const quickLinks = [
     { label: 'Tổng quan', href: '/' },
-    { label: 'Bán hàng nhanh (POS)', href: '/pos' },
+    { label: 'Bán hàng tại quầy', href: '/pos' },
     { label: 'Tiếp nhận sửa chữa', href: '/repairs' },
     { label: 'Lắp ráp máy tính thông minh', href: '/pc-builder' },
-    { label: 'Hộp đơn giao dịch B2B', href: '/b2b' },
+    { label: 'Hộp đơn giao dịch đối tác', href: '/b2b' },
     { label: 'Danh bạ doanh nghiệp', href: '/directory' },
     { label: 'Tồn kho & chuyển kho', href: '/inventory' },
     { label: 'Sổ quỹ & Công nợ', href: '/finance' },
@@ -81,7 +81,7 @@ export function CommandPalette() {
             autoFocus
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            placeholder="Tìm sản phẩm, SKU, serial, khách hàng, SĐT, đơn hàng, phiếu sửa chữa, đối tác…"
+            placeholder="Tìm sản phẩm, mã hàng, số sê-ri, khách hàng, SĐT, đơn hàng, phiếu sửa chữa, đối tác…"
             className="flex-1 bg-transparent outline-none text-sm text-[var(--erp-ink)]"
           />
           {busy && <Loader2 className="w-4 h-4 animate-spin text-[var(--erp-muted)]" />}

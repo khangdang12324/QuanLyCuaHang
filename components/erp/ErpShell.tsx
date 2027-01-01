@@ -64,7 +64,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Tổng quan',
     items: [
-      { label: 'DIRECT · Đặt hàng', href: '/direct', icon: Truck, perm: ['purchase:view', 'repair:view', 'sales:view'] },
+      { label: 'Hàng DIRECT', href: '/direct', icon: Truck, perm: ['purchase:view', 'repair:view', 'sales:view'] },
       { label: 'Tổng quan', href: '/', icon: LayoutDashboard, perm: 'dashboard:view' },
       { label: 'Báo cáo', href: '/reports', icon: BarChart3, perm: 'reports:view' },
     ],
@@ -72,7 +72,7 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Kinh doanh',
     items: [
-      { label: 'Bán hàng POS', href: '/pos', icon: ShoppingCart, perm: 'sales:create' },
+      { label: 'Bán hàng tại quầy', href: '/pos', icon: ShoppingCart, perm: 'sales:create' },
       { label: 'Đơn bán hàng', href: '/sales', icon: ReceiptText, perm: 'sales:view' },
       { label: 'Khách hàng', href: '/crm', icon: Users, perm: 'crm:view' },
     ],
@@ -82,7 +82,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Sản phẩm', href: '/products', icon: Package, perm: 'products:view' },
       { label: 'Tồn kho', href: '/inventory', icon: Warehouse, perm: 'inventory:view' },
-      { label: 'Serial', href: '/serials', icon: Barcode, perm: 'products:view' },
+      { label: 'Số sê-ri', href: '/serials', icon: Barcode, perm: 'products:view' },
       { label: 'Nhập hàng', href: '/purchases', icon: Truck, perm: 'purchase:view' },
       { label: 'Chuyển kho', href: '/inventory?tab=transfers', matchPath: '/inventory?tab=transfers', icon: ArrowLeftRight, perm: 'inventory:view' },
     ],
@@ -100,7 +100,7 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Nhân sự', href: '/staff', icon: Users },
       { label: 'Danh bạ doanh nghiệp', href: '/directory', icon: Building2 },
-      { label: 'Giao dịch B2B', href: '/b2b', icon: Inbox, perm: 'b2b:view', badgeKey: 'pendingB2B' },
+      { label: 'Giao dịch đối tác', href: '/b2b', icon: Inbox, perm: 'b2b:view', badgeKey: 'pendingB2B' },
       { label: 'Đơn chờ duyệt', href: '/b2b?box=pending', matchPath: '/b2b?box=pending', icon: Clock, perm: 'b2b:approve' },
     ],
   },

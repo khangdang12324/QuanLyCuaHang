@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatMoney, formatDateShort, formatDateTimeShort } from '@/components/erp/ui'
+import { DEBT_STATUS_LABEL, EXPENSE_CATEGORY_LABEL, EXPENSE_STATUS_LABEL, ACCOUNT_TYPE_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -92,7 +93,7 @@ function FinanceInner() {
     { accessorKey: 'paidAmount', header: 'Đã TT', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums text-xs text-emerald-600">{formatMoney(row.original.paidAmount)}</span> },
     { accessorKey: 'remainingAmount', header: 'Còn lại', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums text-xs font-semibold text-red-600">{formatMoney(row.original.remainingAmount)}</span> },
     { accessorKey: 'dueDate', header: 'Hạn TT', cell: ({ row }) => <div className="text-xs tabular-nums">{formatDateShort(row.original.dueDate)}{row.original.overdueDays > 0 && <div className="text-[10px] text-red-600 font-medium">Quá hạn {row.original.overdueDays} ngày</div>}</div> },
-    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={row.original.status} tone={row.original.status === 'PAID' ? 'green' : row.original.status === 'OVERDUE' ? 'red' : 'amber'} dot /> },
+    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={viLabel(DEBT_STATUS_LABEL, row.original.status)} tone={row.original.status === 'PAID' ? 'green' : row.original.status === 'OVERDUE' ? 'red' : 'amber'} dot /> },
     ...(canManageDebt ? [{
       id: 'actions',
       header: 'Thao tác',
@@ -109,11 +110,11 @@ function FinanceInner() {
   const expCols = useMemo<ColumnDef<AnyRow>[]>(() => [
     { accessorKey: 'code', header: 'Mã', cell: ({ row }) => <span className="font-mono text-xs">{row.original.code}</span> },
     { accessorKey: 'incurredAt', header: 'Ngày', cell: ({ row }) => <span className="text-xs tabular-nums">{formatDateShort(row.original.incurredAt)}</span> },
-    { accessorKey: 'category', header: 'Hạng mục', cell: ({ row }) => <StatusBadge label={row.original.category} tone="neutral" /> },
+    { accessorKey: 'category', header: 'Hạng mục', cell: ({ row }) => <StatusBadge label={viLabel(EXPENSE_CATEGORY_LABEL, row.original.category)} tone="neutral" /> },
     { accessorKey: 'title', header: 'Nội dung', cell: ({ row }) => <span className="text-xs font-medium">{row.original.title}</span> },
     { id: 'branch', accessorFn: (r) => r.branch?.name ?? '—', header: 'Chi nhánh' },
     { accessorKey: 'amount', header: 'Số tiền', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums font-medium text-xs">{formatMoney(row.original.amount)}</span> },
-    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={row.original.status} tone={row.original.status === 'VOIDED' ? 'red' : 'green'} dot /> },
+    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={viLabel(EXPENSE_STATUS_LABEL, row.original.status)} tone={row.original.status === 'VOIDED' ? 'red' : 'green'} dot /> },
     ...(canVoid ? [{
       id: 'actions',
       header: 'Thao tác',
@@ -160,7 +161,7 @@ function FinanceInner() {
                 </div>
                 <div className="text-lg font-semibold tabular-nums mt-1">{formatMoney(acc.balance)}</div>
               </div>
-              <StatusBadge label={acc.type} tone={acc.type === 'BANK' ? 'blue' : 'green'} />
+              <StatusBadge label={viLabel(ACCOUNT_TYPE_LABEL, acc.type)} tone={acc.type === 'BANK' ? 'blue' : 'green'} />
             </div>
           ))}
         </div>

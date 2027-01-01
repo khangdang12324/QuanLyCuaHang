@@ -13,11 +13,26 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
     const { id } = await params
     const product = await prisma.product.findFirst({
       where: { id, companyId: ctx.companyId, deletedAt: null },
-      include: { category: true, brand: true, balances: true, serials: { take: 50, orderBy: { createdAt: 'desc' } } },
+      include: {
+        category: true,
+        brand: true,
+        supplier: { select: { id: true, name: true, phone: true } },
+        balances: { include: { warehouse: { select: { id: true, name: true } }, branch: { select: { id: true, name: true } } } },
+        serials: { take: 50, orderBy: { createdAt: 'desc' } },
+      },
     })
     if (!product) return fail('Không tìm thấy sản phẩm.', 404)
     const canSeeCost = hasPermission(ctx.permissions, 'cost:view')
-    return ok({ ...product, costPrice: canSeeCost ? Number(product.costPrice) : null })
+    const images: string[] = (() => {
+      try {
+        const parsed = JSON.parse(product.imagesJson || '[]')
+        return Array.isArray(parsed) ? parsed : []
+      } catch {
+        return []
+      }
+    })()
+    if (images.length === 0 && product.imageUrl) images.push(product.imageUrl)
+    return ok({ ...product, images, costPrice: canSeeCost ? Number(product.costPrice) : null })
   } catch (err) {
     return handleApiError(err)
   }
@@ -36,6 +51,8 @@ const patchSchema = z.object({
   maxStock: z.number().int().min(0).optional(),
   isActive: z.boolean().optional(),
   description: z.string().optional().nullable(),
+  imageUrl: z.string().max(500).optional().nullable(),
+  images: z.array(z.string().max(500)).max(12).optional(),
 })
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -62,6 +79,14 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         ...(body.maxStock !== undefined ? { maxStock: body.maxStock } : {}),
         ...(body.isActive !== undefined ? { isActive: body.isActive } : {}),
         ...(body.description !== undefined ? { description: body.description } : {}),
+        ...(body.images !== undefined
+          ? {
+              imagesJson: JSON.stringify(body.images),
+              imageUrl: body.images[0] ?? null,
+            }
+          : body.imageUrl !== undefined
+            ? { imageUrl: body.imageUrl }
+            : {}),
       },
     })
 

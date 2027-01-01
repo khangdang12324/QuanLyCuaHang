@@ -33,7 +33,7 @@ export default function RepairsPage() {
   const [dropCol, setDropCol] = useState<RepairStatus | null>(null)
   const [form, setForm] = useState({
     customerName: '', customerPhone: '', deviceType: 'Laptop', deviceName: '',
-    serialNumber: '', issue: '', accessories: '', priority: 'NORMAL', laborFee: 0, technicianId: '',
+    serialNumber: '', issue: '', accessories: '', priority: 'NORMAL', laborFee: 0, technicianId: '', internalNote: '',
   })
 
   const load = useCallback(async () => {
@@ -73,7 +73,7 @@ export default function RepairsPage() {
     if (!res.ok) return toast(json.error || 'Không tạo được phiếu sửa chữa.', 'error')
     toast(`Đã tiếp nhận phiếu ${json.data.ticketCode}.`, 'success')
     setShowAdd(false)
-    setForm({ customerName: '', customerPhone: '', deviceType: 'Laptop', deviceName: '', serialNumber: '', issue: '', accessories: '', priority: 'NORMAL', laborFee: 0, technicianId: '' })
+    setForm({ customerName: '', customerPhone: '', deviceType: 'Laptop', deviceName: '', serialNumber: '', issue: '', accessories: '', priority: 'NORMAL', laborFee: 0, technicianId: '', internalNote: '' })
     load()
   }
 
@@ -420,9 +420,6 @@ export default function RepairsPage() {
               <h3 className="text-sm font-semibold">Tiếp nhận thiết bị sửa chữa</h3>
               <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-ghost p-1"><X className="w-4 h-4" /></button>
             </div>
-            <p className="text-[11px] text-amber-800 dark:text-amber-300 bg-[var(--erp-warning-soft)] border border-[var(--erp-warning-border)] px-2.5 py-1.5 rounded-md">
-              Bảo mật: Không lưu mật khẩu đăng nhập máy tính của khách dưới dạng văn bản thuần.
-            </p>
             <div className="grid grid-cols-2 gap-2.5">
               <label>Tên khách hàng *<input required value={form.customerName} onChange={(e) => setForm({ ...form, customerName: e.target.value })} className="erp-input w-full mt-1" /></label>
               <label>Số điện thoại *<input required value={form.customerPhone} onChange={(e) => setForm({ ...form, customerPhone: e.target.value })} className="erp-input w-full mt-1" /></label>
@@ -433,6 +430,7 @@ export default function RepairsPage() {
               <label className="col-span-2">Lỗi khách mô tả *<textarea required rows={2} value={form.issue} onChange={(e) => setForm({ ...form, issue: e.target.value })} className="erp-input w-full mt-1" /></label>
               <label>Phụ kiện kèm theo<input value={form.accessories} onChange={(e) => setForm({ ...form, accessories: e.target.value })} className="erp-input w-full mt-1" /></label>
               <label>Tiền công dự kiến (₫)<input type="number" min={0} value={form.laborFee} onChange={(e) => setForm({ ...form, laborFee: Number(e.target.value) })} className="erp-input w-full mt-1" /></label>
+              <label className="col-span-2">Ghi chú (có thể ghi cấu hình, tình trạng, mật khẩu mở máy…)<textarea rows={2} value={form.internalNote} onChange={(e) => setForm({ ...form, internalNote: e.target.value })} placeholder="Ghi chú nội bộ khi tiếp nhận…" className="erp-input w-full mt-1" /></label>
             </div>
             <div className="flex justify-end gap-2 pt-2 border-t border-[var(--erp-border)]">
               <button type="button" onClick={() => setShowAdd(false)} className="erp-btn erp-btn-outline">Hủy</button>

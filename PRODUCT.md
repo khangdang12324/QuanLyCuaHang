@@ -9,5 +9,5 @@ Chỉ dùng dữ liệu công ty được cung cấp; không suy diễn dữ li�
 ## Tài khoản dùng thử và nhân sự
 - Màn đăng nhập local chỉ có ba tài khoản chung: Nhân viên, Quản lý, Admin. Các tài khoản demo thừa đã được khóa, không xóa dữ liệu lịch sử.
 - Danh sách nhân sự là hồ sơ độc lập với tài khoản đăng nhập, lưu theo doanh nghiệp ở `SystemSetting` khóa `staff-roster`, hiển thị tại `/staff`.
-- Nhân sự từ ảnh: Minh Trang và Nguyen Anh Vu là Sếp; Hoàng Long và Thái Máy Tính Đà Lạt là Quản lý; bảy người còn lại là Nhân viên. “Minh Trang” bị cắt tên và “Bạn” là tên hiển thị trong ảnh, chưa tự suy đoán danh tính.
+- Nhân sự: Minh Trang và Nguyen Anh Vu là Sếp; Hoàng Long và Thái Máy Tính Đà Lạt là Quản lý; bảy người còn lại là Nhân viên (gồm Tuấn Anh và Khang Đặng).
 - Giao diện ưu tiên nhãn tiếng Việt; mã nội bộ vẫn giữ nguyên để bảo toàn dữ liệu.

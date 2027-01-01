@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatDateShort } from '@/components/erp/ui'
+import { WARRANTY_SERVICE_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 import { WARRANTY_STATUS_LABEL, WARRANTY_TRANSITIONS, type WarrantyStatus } from '@/lib/state-machines'
 
@@ -82,7 +83,7 @@ export default function WarrantyPage() {
         </div>
       ),
     },
-    { accessorKey: 'serviceType', header: 'Hình thức', cell: ({ row }) => <StatusBadge label={row.original.serviceType} tone="neutral" /> },
+    { accessorKey: 'serviceType', header: 'Hình thức', cell: ({ row }) => <StatusBadge label={viLabel(WARRANTY_SERVICE_LABEL, row.original.serviceType)} tone="neutral" /> },
     { accessorKey: 'warrantyEndAt', header: 'Hạn BH', cell: ({ row }) => <span className="text-xs tabular-nums">{formatDateShort(row.original.warrantyEndAt)}</span> },
     {
       accessorKey: 'status',

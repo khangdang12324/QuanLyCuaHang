@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatMoney, formatDateTimeShort } from '@/components/erp/ui'
+import { MOVEMENT_TYPE_LABEL, TRANSFER_STATUS_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -130,7 +131,7 @@ function InventoryInner() {
 
   const movementCols = useMemo<ColumnDef<AnyRow>[]>(() => [
     { accessorKey: 'createdAt', header: 'Thời gian', cell: ({ row }) => <span className="text-xs tabular-nums whitespace-nowrap">{formatDateTimeShort(row.original.createdAt)}</span> },
-    { accessorKey: 'movementType', header: 'Loại', cell: ({ row }) => <StatusBadge label={row.original.movementType} tone={row.original.qtyDelta > 0 ? 'green' : 'amber'} /> },
+    { accessorKey: 'movementType', header: 'Loại', cell: ({ row }) => <StatusBadge label={viLabel(MOVEMENT_TYPE_LABEL, row.original.movementType)} tone={row.original.qtyDelta > 0 ? 'green' : 'amber'} /> },
     { id: 'product', accessorFn: (r) => r.product.name, header: 'Sản phẩm', cell: ({ row }) => <div className="text-xs"><div className="font-medium">{row.original.product.name}</div><div className="text-[11px] font-mono text-[var(--erp-muted)]">{row.original.product.sku}</div></div> },
     { id: 'warehouse', accessorFn: (r) => r.warehouse.name, header: 'Kho' },
     { accessorKey: 'qtyDelta', header: 'Biến động', meta: { align: 'right' }, cell: ({ row }) => <span className={`tabular-nums font-semibold ${row.original.qtyDelta > 0 ? 'text-emerald-600' : 'text-red-600'}`}>{row.original.qtyDelta > 0 ? `+${row.original.qtyDelta}` : row.original.qtyDelta}</span> },
@@ -143,13 +144,13 @@ function InventoryInner() {
     { id: 'route', header: 'Kho xuất → Kho nhận', cell: ({ row }) => <span className="text-xs">{row.original.fromWarehouse.name} → {row.original.toWarehouse.name}</span> },
     { id: 'items', header: 'Mặt hàng', cell: ({ row }) => <span className="text-xs">{row.original.items.map((it: AnyRow) => `${it.product.name} (×${it.qty})`).join(', ')}</span> },
     { accessorKey: 'createdAt', header: 'Ngày chuyển', cell: ({ row }) => <span className="text-xs tabular-nums">{formatDateTimeShort(row.original.createdAt)}</span> },
-    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={row.original.status} tone="green" dot /> },
+    { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={viLabel(TRANSFER_STATUS_LABEL, row.original.status)} tone="green" dot /> },
   ], [])
 
   return (
     <ErpShell>
       <PageHeader
-        title="Tồn kho & Stock Ledger"
+        title="Tồn kho & Sổ cái kho"
         subtitle="Theo dõi tồn thực tế, khả dụng, đã giữ, chuyển kho nội bộ và lịch sử biến động kho"
         actions={
           hasPerm('inventory:manage') && (

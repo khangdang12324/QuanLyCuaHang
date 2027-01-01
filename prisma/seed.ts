@@ -80,8 +80,8 @@ async function main() {
       bankName: 'ACB',
       bankAccount: '100120023003',
       branches: [
-        { code: 'MP-Q3', name: 'Chi nhánh Quận 3 (Trụ sở)', address: '245 Điện Biên Phủ, Q.3, TP. HCM', phone: '02838001001', isMain: true },
-        { code: 'MP-TD', name: 'Chi nhánh Thủ Đức', address: '88 Võ Văn Ngân, TP. Thủ Đức', phone: '02838001002', isMain: false },
+        { code: 'VT-115', name: 'Vũ Trang 115', address: '115 Đường chính (Cơ sở 1)', phone: '02838001001', isMain: true },
+        { code: 'VT-90', name: 'Vũ Trang 90', address: '90 Đường chính (Cơ sở 2)', phone: '02838001002', isMain: false },
       ],
     },
     {
@@ -277,19 +277,19 @@ async function main() {
 
   // 4. 20 Users with diverse roles across companies
   const staffDefs = [
-    // Company 0: Minh Phát Tech (12 staff)
-    { email: 'admin@demo.local', name: 'Nguyễn Minh Phát', role: 'OWNER', cIdx: 0, bIdx: null, super: true, pos: 'Chủ doanh nghiệp' },
-    { email: 'manager.q3@demo.local', name: 'Trần Quốc Bảo', role: 'BRANCH_MANAGER', cIdx: 0, bIdx: 0, super: false, pos: 'Quản lý CN Quận 3' },
-    { email: 'manager.td@demo.local', name: 'Lê Thanh Tâm', role: 'BRANCH_MANAGER', cIdx: 0, bIdx: 1, super: false, pos: 'Quản lý CN Thủ Đức' },
-    { email: 'sales1@demo.local', name: 'Phạm Hoàng Yến', role: 'SALES', cIdx: 0, bIdx: 0, super: false, pos: 'Nhân viên bán hàng' },
-    { email: 'sales2@demo.local', name: 'Võ Đức Thịnh', role: 'SALES', cIdx: 0, bIdx: 1, super: false, pos: 'Nhân viên bán hàng' },
-    { email: 'warehouse1@demo.local', name: 'Đặng Văn Hải', role: 'WAREHOUSE', cIdx: 0, bIdx: 0, super: false, pos: 'Thủ kho Q.3' },
-    { email: 'tech1@demo.local', name: 'Bùi Anh Khoa', role: 'TECHNICIAN', cIdx: 0, bIdx: 0, super: false, pos: 'Kỹ thuật viên phần cứng' },
-    { email: 'tech2@demo.local', name: 'Hoàng Gia Huy', role: 'TECHNICIAN', cIdx: 0, bIdx: 1, super: false, pos: 'Kỹ thuật viên laptop' },
-    { email: 'tech3@demo.local', name: 'Ngô Tấn Đạt', role: 'TECHNICIAN', cIdx: 0, bIdx: 0, super: false, pos: 'Kỹ thuật viên lắp ráp PC' },
-    { email: 'accountant@demo.local', name: 'Đỗ Thu Trang', role: 'ACCOUNTANT', cIdx: 0, bIdx: null, super: false, pos: 'Kế toán trưởng' },
-    { email: 'purchaser@demo.local', name: 'Huỳnh Quốc Tuấn', role: 'PURCHASER', cIdx: 0, bIdx: null, super: false, pos: 'Chuyên viên mua hàng' },
-    { email: 'viewer@demo.local', name: 'Mai Lan Phương', role: 'VIEWER', cIdx: 0, bIdx: null, super: false, pos: 'Kiểm soát nội bộ' },
+    // Company 0: Primary company staff (12 accounts)
+    { email: 'admin@demo.local', name: 'Minh Trang', role: 'OWNER', cIdx: 0, bIdx: null, super: true, pos: 'Chủ doanh nghiệp' },
+    { email: 'manager.q3@demo.local', name: 'Nguyễn Anh Vũ', role: 'OWNER', cIdx: 0, bIdx: null, super: false, pos: 'Chủ doanh nghiệp' },
+    { email: 'manager.td@demo.local', name: 'Dương Phi Long', role: 'BRANCH_MANAGER', cIdx: 0, bIdx: 1, super: false, pos: 'Quản lý chi nhánh' },
+    { email: 'sales1@demo.local', name: 'Tuấn Anh', role: 'SALES', cIdx: 0, bIdx: 0, super: false, pos: 'Nhân viên bán hàng' },
+    { email: 'sales2@demo.local', name: 'Hoàng Long', role: 'SALES', cIdx: 0, bIdx: 1, super: false, pos: 'Nhân viên bán hàng' },
+    { email: 'warehouse1@demo.local', name: 'Hoàng Phúc', role: 'WAREHOUSE', cIdx: 0, bIdx: 0, super: false, pos: 'Thủ kho' },
+    { email: 'tech1@demo.local', name: 'Khang Đặng', role: 'TECHNICIAN', cIdx: 0, bIdx: 0, super: false, pos: 'Kỹ thuật viên phần cứng' },
+    { email: 'tech2@demo.local', name: 'Khương Duy', role: 'TECHNICIAN', cIdx: 0, bIdx: 1, super: false, pos: 'Kỹ thuật viên laptop' },
+    { email: 'tech3@demo.local', name: 'Thái', role: 'TECHNICIAN', cIdx: 0, bIdx: 0, super: false, pos: 'Kỹ thuật viên lắp ráp PC' },
+    { email: 'accountant@demo.local', name: 'Ngô Tuyền', role: 'ACCOUNTANT', cIdx: 0, bIdx: null, super: false, pos: 'Kế toán trưởng' },
+    { email: 'purchaser@demo.local', name: 'Sỹ Ngọc', role: 'PURCHASER', cIdx: 0, bIdx: null, super: false, pos: 'Chuyên viên mua hàng' },
+    { email: 'viewer@demo.local', name: 'Kiểm soát nội bộ', role: 'VIEWER', cIdx: 0, bIdx: null, super: false, pos: 'Kiểm soát nội bộ' },
     // Company 1: Hoàng Gia Computer (5 staff)
     { email: 'hoanggia@demo.local', name: 'Trần Hoàng Gia', role: 'OWNER', cIdx: 1, bIdx: null, super: false, pos: 'Giám đốc Hoàng Gia' },
     { email: 'hg.sales@demo.local', name: 'Nguyễn Khánh Linh', role: 'SALES', cIdx: 1, bIdx: 0, super: false, pos: 'Kinh doanh' },

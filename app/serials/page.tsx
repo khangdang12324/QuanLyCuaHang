@@ -54,7 +54,7 @@ export default function SerialsPage() {
   const canSeeCost = hasPerm('cost:view')
 
   const columns = useMemo<ColumnDef<SerialRow>[]>(() => [
-    { accessorKey: 'serialNumber', header: 'Số Serial', cell: ({ row }) => <span className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">{row.original.serialNumber}</span> },
+    { accessorKey: 'serialNumber', header: 'Số sê-ri', cell: ({ row }) => <span className="font-mono text-xs font-semibold text-blue-600 dark:text-blue-400">{row.original.serialNumber}</span> },
     { id: 'product', accessorFn: (r) => r.product.name, header: 'Sản phẩm', cell: ({ row }) => <div className="text-xs"><div className="font-medium">{row.original.product.name}</div><div className="text-[11px] font-mono text-[var(--erp-muted)]">{row.original.product.sku}</div></div> },
     { id: 'warehouse', accessorFn: (r) => r.warehouse?.name ?? '—', header: 'Kho' },
     { accessorKey: 'status', header: 'Trạng thái', cell: ({ row }) => <StatusBadge label={STATUS_LABEL[row.original.status] ?? 'Chưa xác định'} tone={STATUS_TONE[row.original.status] ?? 'neutral'} dot /> },
@@ -69,7 +69,7 @@ export default function SerialsPage() {
 
   return (
     <ErpShell>
-      <PageHeader title="Quản lý Serial & Vòng đời thiết bị" subtitle="Tra cứu lịch sử nhập kho, bán hàng, sửa chữa, bảo hành và trả hàng theo từng thiết bị" />
+      <PageHeader title="Quản lý số sê-ri & Vòng đời thiết bị" subtitle="Tra cứu lịch sử nhập kho, bán hàng, sửa chữa, bảo hành và trả hàng theo từng thiết bị" />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
         <div className="lg:col-span-8">
@@ -79,7 +79,7 @@ export default function SerialsPage() {
             loading={loading}
             searchValue={q}
             onSearchChange={setQ}
-            searchPlaceholder="Quét serial, SKU, tên thiết bị…"
+            searchPlaceholder="Quét số sê-ri, mã hàng, tên thiết bị…"
             toolbarLeft={
               <select value={status} onChange={(e) => setStatus(e.target.value)} className="erp-input py-1.5 text-xs">
                 <option value="">Tất cả trạng thái</option>
@@ -100,7 +100,7 @@ export default function SerialsPage() {
             <History className="w-3.5 h-3.5" /> Vòng đời thiết bị
           </h3>
           {!selected ? (
-            <p className="text-xs text-[var(--erp-muted)] py-8 text-center">Chọn một serial để xem lịch sử nhập / bán / sửa chữa / bảo hành.</p>
+            <p className="text-xs text-[var(--erp-muted)] py-8 text-center">Chọn một số sê-ri để xem lịch sử nhập / bán / sửa chữa / bảo hành.</p>
           ) : (
             <div className="space-y-3 text-xs">
               <div className="p-3 rounded-lg bg-[var(--erp-surface-subtle)] border border-[var(--erp-border)]">

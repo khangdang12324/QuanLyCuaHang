@@ -1,5 +1,14 @@
 # Changelog
 
+## v2.2.0 — 2027-01-01 (`feat/ui-ux-overhaul`)
+- Hoàn thiện phân hệ **Hàng DIRECT** (`/direct`) giữ nguyên UI/sidebar/header/theme hiện có:
+  - Mở rộng `DirectItem` trong `prisma/schema.prisma` và `prisma/schema.postgresql.prisma` (số lượng thực nhập, kho nhận, thanh toán, serial, bảo hành, ảnh, lý do hủy, trạng thái đồng bộ KiotViet độc lập).
+  - Thêm `lib/kiotviet-adapter.ts` (đọc env, không hardcode secret, không giả lập đồng bộ).
+  - Nâng cấp `app/api/direct/route.ts` (lọc server-side, tạo đơn nhiều dòng), `app/api/direct/[id]/route.ts` (nhập một phần, giới hạn thanh toán, sync/quarantine, `syncToStock`, `logAudit`), và thêm `app/api/direct/export/route.ts` (xuất `.xlsx`).
+  - Nâng cấp `app/direct/page.tsx` với 8 thẻ KPI lọc, bộ lọc đầy đủ, drawer chi tiết bên phải, timeline 6 bước, modal tạo nhiều dòng có đính kèm ảnh, và modal chuyển bước.
+- Thêm lưu/phục vụ ảnh sản phẩm trong CSDL (`/api/uploads`, `/api/uploads/[id]`), `ProductPhotoPicker`, `ProductDetailDrawer`, nâng cấp `/purchases` & `/products`, thêm ghi chú nội bộ trên `/repairs`.
+- Đồng bộ nhân sự, cập nhật chi nhánh `Vũ Trang 115` / `Vũ Trang 90`, Việt hóa nhãn UI qua `lib/vi-labels.ts`.
+
 ## v2.1.0 — 2027-01-01 (`feat/ui-ux-overhaul`)
 - Complete UI/UX Overhaul theo phong cách Enterprise SaaS (Linear / Stripe / Vercel).
 - Thêm `DESIGN_SYSTEM.md`, design tokens mới trong `app/globals.css` (`@layer components`), light/dark mode hoàn chỉnh.

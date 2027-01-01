@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import { Building2, Search, Link2, QrCode, Check, X } from 'lucide-react'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { PageHeader, LoadingState, StatusBadge } from '@/components/erp/ui'
+import { CONNECTION_STATUS_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -43,7 +44,7 @@ export default function DirectoryPage() {
 
   return (
     <ErpShell>
-      <PageHeader title="Danh bạ doanh nghiệp" subtitle="Tìm kiếm đối tác, chia sẻ mã doanh nghiệp / mã QR và quản lý kết nối B2B an toàn" />
+      <PageHeader title="Danh bạ doanh nghiệp" subtitle="Tìm kiếm đối tác, chia sẻ mã doanh nghiệp / mã QR và quản lý kết nối đối tác an toàn" />
 
       {loading || !data ? <LoadingState /> : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
@@ -83,7 +84,7 @@ export default function DirectoryPage() {
                             <div className="font-mono text-[11px] text-[var(--erp-muted)]">{c.companyCode}</div>
                           </div>
                         </div>
-                        {conn && <StatusBadge label={conn.status} tone={conn.status === 'ACCEPTED' ? 'green' : conn.status === 'PENDING' ? 'amber' : 'red'} />}
+                        {conn && <StatusBadge label={viLabel(CONNECTION_STATUS_LABEL, conn.status)} tone={conn.status === 'ACCEPTED' ? 'green' : conn.status === 'PENDING' ? 'amber' : 'red'} />}
                       </div>
                       <p className="text-xs text-[var(--erp-muted)] line-clamp-2">{c.description}</p>
                       <div className="text-[11px] text-[var(--erp-muted)] space-y-0.5 pt-1">

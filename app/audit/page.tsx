@@ -5,6 +5,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatDateTimeShort } from '@/components/erp/ui'
+import { AUDIT_ACTION_LABEL, AUDIT_ENTITY_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,15 +38,15 @@ export default function AuditPage() {
   const columns = useMemo<ColumnDef<AuditRow>[]>(() => [
     { accessorKey: 'createdAt', header: 'Thời gian', cell: ({ row }) => <span className="text-xs tabular-nums whitespace-nowrap">{formatDateTimeShort(row.original.createdAt)}</span> },
     { accessorKey: 'userName', header: 'Người thực hiện', cell: ({ row }) => <span className="text-xs font-medium">{row.original.userName}</span> },
-    { accessorKey: 'action', header: 'Hành động', cell: ({ row }) => <StatusBadge label={row.original.action} tone="blue" /> },
-    { accessorKey: 'entityType', header: 'Đối tượng', cell: ({ row }) => <span className="text-xs font-mono">{row.original.entityType}{row.original.entityId ? ` · ${row.original.entityId.slice(0, 8)}` : ''}</span> },
+    { accessorKey: 'action', header: 'Hành động', cell: ({ row }) => <StatusBadge label={viLabel(AUDIT_ACTION_LABEL, row.original.action)} tone="blue" /> },
+    { accessorKey: 'entityType', header: 'Đối tượng', cell: ({ row }) => <span className="text-xs">{viLabel(AUDIT_ENTITY_LABEL, row.original.entityType)}{row.original.entityId ? ` · ${row.original.entityId.slice(0, 8)}` : ''}</span> },
     { id: 'detail', header: 'Chi tiết', cell: ({ row }) => <span className="text-xs text-[var(--erp-muted)] block max-w-xs truncate">{row.original.reason || row.original.afterJson || '—'}</span> },
     { accessorKey: 'ipAddress', header: 'IP', cell: ({ row }) => <span className="text-[11px] font-mono text-[var(--erp-muted)]">{row.original.ipAddress || '—'}</span> },
   ], [])
 
   return (
     <ErpShell>
-      <PageHeader title="Nhật ký hoạt động (Audit Log)" subtitle="Lưu vết không thể xóa đối với đăng nhập, thay đổi giá, duyệt đơn, điều chỉnh kho và xuất dữ liệu" />
+      <PageHeader title="Nhật ký hoạt động" subtitle="Lưu vết không thể xóa đối với đăng nhập, thay đổi giá, duyệt đơn, điều chỉnh kho và xuất dữ liệu" />
       <DataTable
         data={items}
         columns={columns}

@@ -4,6 +4,7 @@ import React, { useEffect, useState, useCallback } from 'react'
 import { Save, Building2, GitBranch, Webhook, Plus } from 'lucide-react'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { PageHeader, LoadingState, StatusBadge, formatMoney } from '@/components/erp/ui'
+import { WORKFLOW_MODE_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -103,13 +104,13 @@ export default function SettingsPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {/* Workflows */}
             <div className="erp-card p-5 space-y-3">
-              <div className="text-sm font-semibold flex items-center gap-2"><GitBranch className="w-4 h-4 text-blue-600" /> Quy trình duyệt đơn (Approval Workflows)</div>
+              <div className="text-sm font-semibold flex items-center gap-2"><GitBranch className="w-4 h-4 text-blue-600" /> Quy trình duyệt đơn</div>
               <div className="space-y-2 text-xs">
                 {data.workflows.map((wf) => (
                   <div key={wf.id} className="p-3 rounded-lg border border-[var(--erp-border)] space-y-1">
                     <div className="font-semibold flex items-center justify-between">
                       <span>{wf.name}</span>
-                      <StatusBadge label={wf.mode} tone="purple" />
+                      <StatusBadge label={viLabel(WORKFLOW_MODE_LABEL, wf.mode)} tone="purple" />
                     </div>
                     <div className="text-[11px] text-[var(--erp-muted)]">
                       Ngưỡng: {formatMoney(wf.minAmount)} → {wf.maxAmount ? formatMoney(wf.maxAmount) : 'Không giới hạn'}

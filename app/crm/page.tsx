@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatMoney, formatDateShort } from '@/components/erp/ui'
+import { CUSTOMER_GROUP_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -75,7 +76,7 @@ function CrmInner() {
         </div>
       ),
     },
-    { accessorKey: 'customerGroup', header: 'Nhóm', cell: ({ row }) => <StatusBadge label={row.original.customerGroup} tone={row.original.customerGroup === 'VIP' ? 'purple' : 'blue'} /> },
+    { accessorKey: 'customerGroup', header: 'Nhóm', cell: ({ row }) => <StatusBadge label={viLabel(CUSTOMER_GROUP_LABEL, row.original.customerGroup)} tone={row.original.customerGroup === 'VIP' ? 'purple' : 'blue'} /> },
     { id: 'history', header: 'Hoạt động', cell: ({ row }) => <span className="text-[11px] text-[var(--erp-muted)] tabular-nums">{row.original._count.salesOrders} đơn · {row.original._count.repairTickets} SC · {row.original._count.warrantyJobs} BH</span> },
     { accessorKey: 'totalSpent', header: 'Tổng chi tiêu', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums font-medium text-xs">{formatMoney(row.original.totalSpent)}</span> },
     { accessorKey: 'debtBalance', header: 'Công nợ', meta: { align: 'right' }, cell: ({ row }) => <span className="tabular-nums text-xs text-red-600 font-medium">{row.original.debtBalance > 0 ? formatMoney(row.original.debtBalance) : '—'}</span> },
@@ -97,7 +98,7 @@ function CrmInner() {
   return (
     <ErpShell>
       <PageHeader
-        title="Khách hàng & Nhà cung cấp (CRM)"
+        title="Khách hàng & Nhà cung cấp"
         subtitle="Phân nhóm khách hàng, cảnh báo trùng SĐT, theo dõi chi tiêu và công nợ"
         actions={
           hasPerm('crm:manage') && (

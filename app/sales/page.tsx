@@ -7,6 +7,7 @@ import type { ColumnDef } from '@tanstack/react-table'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatMoney, formatDateTimeShort } from '@/components/erp/ui'
+import { SALES_CHANNEL_LABEL, viLabel } from '@/lib/vi-labels'
 import { useErp } from '@/components/erp/ErpProvider'
 
 interface SaleOrder {
@@ -118,7 +119,7 @@ export default function SalesPage() {
       header: 'Kênh / CN',
       cell: ({ row }) => (
         <div>
-          <div className="text-xs">{row.original.channel}</div>
+          <div className="text-xs">{viLabel(SALES_CHANNEL_LABEL, row.original.channel)}</div>
           <div className="text-[11px] text-[var(--erp-muted)]">{row.original.branch.name}</div>
         </div>
       ),
@@ -183,7 +184,7 @@ export default function SalesPage() {
         actions={
           hasPerm('sales:create') && (
             <Link href="/pos" className="erp-btn erp-btn-primary erp-btn-sm">
-              <Plus className="w-3.5 h-3.5" /> Bán hàng POS
+              <Plus className="w-3.5 h-3.5" /> Bán hàng tại quầy
             </Link>
           )
         }

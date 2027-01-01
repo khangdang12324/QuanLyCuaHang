@@ -14,6 +14,12 @@ interface DemoAcc {
   branchName: string
 }
 
+const DEMO_DISPLAY_MAP: Record<string, { label: string; desc: string; order: number }> = {
+  'admin@demo.local': { label: 'Admin', desc: 'Toàn quyền quản trị', order: 0 },
+  'manager.q3@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1 },
+  'sales1@demo.local': { label: 'Nhân viên', desc: 'Thực hiện công việc hằng ngày', order: 2 },
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -108,24 +114,31 @@ export default function LoginPage() {
                 <span className="text-[11px] text-[var(--erp-muted)]">{passwordless ? 'Local · Không cần mật khẩu' : 'Mật khẩu: Demo@2026!'}</span>
               </div>
               <div className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--erp-border)]">
-                {demoAccounts.map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      if (passwordless) { login(acc.email, true); return }
-                      setEmail(acc.email)
-                      setPassword('Demo@2026!')
-                    }}
-                    className="w-full py-1.5 text-left flex items-center justify-between gap-2 hover:bg-[var(--erp-surface-muted)] px-1.5 rounded text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">{acc.name}</div>
-                      <div className="text-[11px] text-[var(--erp-muted)] truncate">{acc.name === 'Admin' ? 'Toàn quyền quản trị' : acc.name === 'Quản lý' ? 'Quản lý hoạt động cửa hàng' : 'Thực hiện công việc hằng ngày'}</div>
-                    </div>
-                  </button>
-                ))}
+                {[...demoAccounts]
+                  .sort((a, b) => (DEMO_DISPLAY_MAP[a.email]?.order ?? 99) - (DEMO_DISPLAY_MAP[b.email]?.order ?? 99))
+                  .map((acc) => {
+                    const meta = DEMO_DISPLAY_MAP[acc.email]
+                    const label = meta?.label ?? acc.roleName ?? acc.name
+                    const desc = meta?.desc ?? 'Thực hiện công việc hằng ngày'
+                    return (
+                      <button
+                        key={acc.email}
+                        type="button"
+                        disabled={busy}
+                        onClick={() => {
+                          if (passwordless) { login(acc.email, true); return }
+                          setEmail(acc.email)
+                          setPassword('Demo@2026!')
+                        }}
+                        className="w-full py-1.5 text-left flex items-center justify-between gap-2 hover:bg-[var(--erp-surface-muted)] px-1.5 rounded text-xs"
+                      >
+                        <div className="min-w-0">
+                          <div className="font-medium truncate">{label}</div>
+                          <div className="text-[11px] text-[var(--erp-muted)] truncate">{desc}</div>
+                        </div>
+                      </button>
+                    )
+                  })}
               </div>
             </div>
           )}
