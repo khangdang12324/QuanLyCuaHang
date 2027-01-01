@@ -1,0 +1,12 @@
+.git
+.next
+node_modules
+.env*
+*.log
+*.db
+*.db-*
+*.sqlite*
+uploads
+coverage
+playwright-report
+test-results

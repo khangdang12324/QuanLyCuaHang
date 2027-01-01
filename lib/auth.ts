@@ -92,7 +92,7 @@ export async function setSessionCookie(token: string, expiresAt: Date): Promise<
   store.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production' && process.env.FORCE_INSECURE_COOKIE !== 'true',
+    secure: process.env.VERCEL === '1' || (process.env.NODE_ENV === 'production' && process.env.FORCE_INSECURE_COOKIE !== 'true'),
     path: '/',
     expires: expiresAt,
   })
@@ -106,6 +106,7 @@ export async function clearSessionCookie(): Promise<void> {
   }
   store.set(SESSION_COOKIE_NAME, '', {
     httpOnly: true,
+    secure: process.env.VERCEL === '1' || (process.env.NODE_ENV === 'production' && process.env.FORCE_INSECURE_COOKIE !== 'true'),
     sameSite: 'lax',
     path: '/',
     maxAge: 0,
