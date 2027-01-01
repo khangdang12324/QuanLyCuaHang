@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Layers, Lock, Mail, ArrowRight, ShieldCheck, Loader2 } from 'lucide-react'
+import { Layers, Lock, Mail, ArrowRight, ShieldCheck, Loader2, Shield, UserCog, User } from 'lucide-react'
 import { useErp } from '@/components/erp/ErpProvider'
 
 interface DemoAcc {
@@ -14,10 +14,10 @@ interface DemoAcc {
   branchName: string
 }
 
-const DEMO_DISPLAY_MAP: Record<string, { label: string; desc: string; order: number }> = {
-  'admin@demo.local': { label: 'Admin', desc: 'Toàn quyền quản trị', order: 0 },
-  'manager.q3@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1 },
-  'sales1@demo.local': { label: 'Nhân viên', desc: 'Thực hiện công việc hằng ngày', order: 2 },
+const DEMO_DISPLAY_MAP: Record<string, { label: string; desc: string; order: number; icon: 'admin' | 'manager' | 'staff' }> = {
+  'admin@demo.local': { label: 'Admin', desc: 'Toàn quyền quản trị hệ thống', order: 0, icon: 'admin' },
+  'manager.q3@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1, icon: 'manager' },
+  'sales1@demo.local': { label: 'Nhân viên', desc: 'Thực hiện công việc hằng ngày', order: 2, icon: 'staff' },
 }
 
 export default function LoginPage() {
@@ -100,93 +100,105 @@ export default function LoginPage() {
       <div className="flex-1 flex items-center justify-center p-6">
         <div className="w-full max-w-md space-y-6">
           <div>
-            <h2 className="text-2xl font-semibold tracking-tight">Đăng nhập hệ thống</h2>
+            <h2 className="text-2xl font-semibold tracking-tight">
+              {passwordless ? 'Chọn vai trò để vào hệ thống' : 'Đăng nhập hệ thống'}
+            </h2>
             <p className="text-sm text-[var(--erp-muted)] mt-1">
-              Sử dụng tài khoản doanh nghiệp được cấp quyền.
+              {passwordless
+                ? 'Chế độ DEMO: bấm vào một vai trò bên dưới để vào ngay Dashboard.'
+                : 'Sử dụng tài khoản doanh nghiệp được cấp quyền.'}
             </p>
           </div>
 
-          {passwordless && error && <p role="alert" className="text-sm text-red-600">{error}</p>}
-          {demoAccounts.length > 0 && (
-            <div className="erp-card p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--erp-ink)]">{passwordless ? 'Chọn tài khoản để vào ngay' : 'Tài khoản thử nghiệm'}</span>
-                <span className="text-[11px] text-[var(--erp-muted)]">{passwordless ? 'Local · Không cần mật khẩu' : 'Mật khẩu: Demo@2026!'}</span>
-              </div>
-              <div className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--erp-border)]">
-                {[...demoAccounts]
-                  .sort((a, b) => (DEMO_DISPLAY_MAP[a.email]?.order ?? 99) - (DEMO_DISPLAY_MAP[b.email]?.order ?? 99))
-                  .map((acc) => {
-                    const meta = DEMO_DISPLAY_MAP[acc.email]
-                    const label = meta?.label ?? acc.roleName ?? acc.name
-                    const desc = meta?.desc ?? 'Thực hiện công việc hằng ngày'
-                    return (
-                      <button
-                        key={acc.email}
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          if (passwordless) { login(acc.email, true); return }
-                          setEmail(acc.email)
-                          setPassword('Demo@2026!')
-                        }}
-                        className="w-full py-1.5 text-left flex items-center justify-between gap-2 hover:bg-[var(--erp-surface-muted)] px-1.5 rounded text-xs"
-                      >
-                        <div className="min-w-0">
-                          <div className="font-medium truncate">{label}</div>
-                          <div className="text-[11px] text-[var(--erp-muted)] truncate">{desc}</div>
-                        </div>
-                      </button>
-                    )
-                  })}
-              </div>
+          {passwordless && error && (
+            <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300 px-3 py-2 rounded-md">
+              {error}
             </div>
           )}
 
-          <details open={!passwordless}><summary className="cursor-pointer text-sm mb-2">Đăng nhập bằng mật khẩu</summary>
-          <form onSubmit={(e) => { e.preventDefault(); login(email) }} className="erp-card p-6 space-y-4">
-            {error && (
-              <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300 px-3 py-2 rounded-md">
-                {error}
-              </div>
-            )}
+          {passwordless && demoAccounts.length > 0 ? (
+            <div className="space-y-3">
+              {[...demoAccounts]
+                .sort((a, b) => (DEMO_DISPLAY_MAP[a.email]?.order ?? 99) - (DEMO_DISPLAY_MAP[b.email]?.order ?? 99))
+                .map((acc) => {
+                  const meta = DEMO_DISPLAY_MAP[acc.email]
+                  const label = meta?.label ?? acc.roleName ?? acc.name
+                  const desc = meta?.desc ?? 'Thực hiện công việc hằng ngày'
+                  const Icon = meta?.icon === 'admin' ? Shield : meta?.icon === 'manager' ? UserCog : User
+                  const badgeCls =
+                    meta?.icon === 'admin'
+                      ? 'bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400'
+                      : meta?.icon === 'manager'
+                        ? 'bg-violet-50 text-violet-600 dark:bg-violet-950/60 dark:text-violet-400'
+                        : 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
+                  return (
+                    <button
+                      key={acc.email}
+                      type="button"
+                      disabled={busy}
+                      onClick={() => login(acc.email, true)}
+                      className="w-full erp-card p-4 text-left flex items-center gap-3.5 hover:border-blue-500/70 hover:bg-[var(--erp-surface-hover)] transition-all cursor-pointer disabled:opacity-60"
+                    >
+                      <div className={`w-10 h-10 rounded-lg flex items-center justify-center shrink-0 ${badgeCls}`}>
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-sm font-semibold text-[var(--erp-ink)]">{label}</div>
+                        <div className="text-xs text-[var(--erp-muted)] truncate mt-0.5">{desc}</div>
+                      </div>
+                      {busy ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-[var(--erp-muted)] shrink-0" />
+                      ) : (
+                        <ArrowRight className="w-4 h-4 text-[var(--erp-muted)] shrink-0" />
+                      )}
+                    </button>
+                  )
+                })}
+            </div>
+          ) : (
+            <form onSubmit={(e) => { e.preventDefault(); login(email) }} className="erp-card p-6 space-y-4">
+              {error && (
+                <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300 px-3 py-2 rounded-md">
+                  {error}
+                </div>
+              )}
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium">Email đăng nhập</span>
-              <div className="relative">
-                <Mail className="w-4 h-4 text-[var(--erp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="admin@demo.local"
-                  className="erp-input w-full pl-9"
-                />
-              </div>
-            </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium">Email đăng nhập</span>
+                <div className="relative">
+                  <Mail className="w-4 h-4 text-[var(--erp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="admin@demo.local"
+                    className="erp-input w-full pl-9"
+                  />
+                </div>
+              </label>
 
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium">Mật khẩu</span>
-              <div className="relative">
-                <Lock className="w-4 h-4 text-[var(--erp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="erp-input w-full pl-9"
-                />
-              </div>
-            </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium">Mật khẩu</span>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[var(--erp-muted)] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="password"
+                    required
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="••••••••"
+                    className="erp-input w-full pl-9"
+                  />
+                </div>
+              </label>
 
-            <button type="submit" disabled={busy} className="erp-btn erp-btn-primary w-full py-2.5">
-              {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
-              {busy ? 'Đang xác thực…' : 'Đăng nhập'}
-            </button>
-          </form>
-          </details>
+              <button type="submit" disabled={busy} className="erp-btn erp-btn-primary w-full py-2.5">
+                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+                {busy ? 'Đang xác thực…' : 'Đăng nhập'}
+              </button>
+            </form>
+          )}
 
           <div className="text-center lg:hidden">
             <Link href="/warranty-lookup" className="text-xs text-blue-600 hover:underline">
