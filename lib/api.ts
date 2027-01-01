@@ -41,12 +41,18 @@ export function handleApiError(err: unknown) {
   }
   if (err && typeof err === 'object' && 'code' in err) {
     const code = (err as { code?: string }).code
+    if (['P1000', 'P1001', 'P1002', 'P1003', 'P1010', 'P1011', 'P2021', 'P2022'].includes(code ?? '')) {
+      return fail('PostgreSQL chưa sẵn sàng hoặc schema cần migration. Thao tác chưa hoàn tất; hãy kiểm tra cấu hình database.', 503)
+    }
     if (code === 'P2002') {
       return fail('Mã hoặc dữ liệu duy nhất đã tồn tại trong hệ thống.', 409)
     }
     if (code === 'P2025') {
       return fail('Không tìm thấy bản ghi yêu cầu.', 404)
     }
+  }
+  if (err instanceof Error && err.name === 'PrismaClientInitializationError') {
+    return fail('Không thể kết nối PostgreSQL. Thao tác chưa hoàn tất; hãy kiểm tra cấu hình database.', 503)
   }
   if (err instanceof Error && err.message.startsWith('BUSINESS:')) {
     return fail(err.message.replace('BUSINESS:', '').trim(), 400)

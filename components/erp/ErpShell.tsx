@@ -528,7 +528,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                   <Settings className="w-3.5 h-3.5 text-[var(--erp-muted)]" /> Cài đặt doanh nghiệp
                 </Link>
                 <Link href="/login" className="flex items-center gap-2 px-3 py-2 hover:bg-[var(--erp-surface-hover)]">
-                  <LogOut className="w-3.5 h-3.5" /> Đổi tài khoản
+                  <UserCog className="w-3.5 h-3.5" /> Đổi vai trò / tài khoản
                 </Link>
                 <button
                   type="button"

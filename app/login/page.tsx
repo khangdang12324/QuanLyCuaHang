@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Layers, Lock, Mail, ArrowRight, ShieldCheck, Loader2, Shield, UserCog, User } from 'lucide-react'
 import { useErp } from '@/components/erp/ErpProvider'
+import { CLOUD_DEMO_ROLE_ACCOUNTS, LOCAL_DEMO_ROLE_ACCOUNTS } from '@/lib/local-demo-login'
 
 interface DemoAcc {
   email: string
@@ -16,8 +17,10 @@ interface DemoAcc {
 
 const DEMO_DISPLAY_MAP: Record<string, { label: string; desc: string; order: number; icon: 'admin' | 'manager' | 'staff' }> = {
   'admin@demo.local': { label: 'Admin', desc: 'Toàn quyền quản trị hệ thống', order: 0, icon: 'admin' },
-  'manager.q3@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1, icon: 'manager' },
+  'manager@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1, icon: 'manager' },
+  'manager.td@demo.local': { label: 'Quản lý', desc: 'Quản lý hoạt động cửa hàng', order: 1, icon: 'manager' },
   'sales1@demo.local': { label: 'Nhân viên', desc: 'Thực hiện công việc hằng ngày', order: 2, icon: 'staff' },
+  'tech@demo.local': { label: 'Nhân viên', desc: 'Thực hiện công việc hằng ngày', order: 2, icon: 'staff' },
 }
 
 export default function LoginPage() {
@@ -25,8 +28,16 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [passwordless, setPasswordless] = useState(false)
-  const [demoAccounts, setDemoAccounts] = useState<DemoAcc[]>([])
+  const [passwordless, setPasswordless] = useState(process.env.NODE_ENV === 'production')
+  const [demoAccounts, setDemoAccounts] = useState<DemoAcc[]>(
+    (process.env.NODE_ENV === 'production' ? CLOUD_DEMO_ROLE_ACCOUNTS : LOCAL_DEMO_ROLE_ACCOUNTS).map((account) => ({
+      email: account.email,
+      name: account.label,
+      roleName: account.label,
+      companyName: 'DEMO',
+      branchName: 'DEMO',
+    }))
+  )
   const { refreshSession, toast } = useErp()
   const router = useRouter()
 
@@ -35,8 +46,12 @@ export default function LoginPage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
         if (j?.data?.accounts) { setDemoAccounts(j.data.accounts); setPasswordless(j.data.passwordless === true) }
+        else setPasswordless(false)
       })
-      .catch(() => {})
+      .catch(() => {
+        if (process.env.NODE_ENV !== 'production') setPasswordless(false)
+        else setError('Không thể kết nối dịch vụ DEMO. Hãy thử lại sau.')
+      })
   }, [])
 
   const login = async (accountEmail: string, localDemo = false) => {
@@ -105,7 +120,7 @@ export default function LoginPage() {
             </h2>
             <p className="text-sm text-[var(--erp-muted)] mt-1">
               {passwordless
-                ? 'Chế độ DEMO: bấm vào một vai trò bên dưới để vào ngay Dashboard.'
+                ? 'Chế độ DEMO dùng dữ liệu giả lập. Chọn vai trò để vào Dashboard.'
                 : 'Sử dụng tài khoản doanh nghiệp được cấp quyền.'}
             </p>
           </div>
@@ -114,6 +129,12 @@ export default function LoginPage() {
             <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300 px-3 py-2 rounded-md">
               {error}
             </div>
+          )}
+
+          {passwordless && (
+            <p className="text-[11px] text-[var(--erp-muted)]">
+              Dữ liệu DEMO là giả lập, không phải dữ liệu công ty thật.
+            </p>
           )}
 
           {passwordless && demoAccounts.length > 0 ? (

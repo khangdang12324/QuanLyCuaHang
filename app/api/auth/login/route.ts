@@ -5,7 +5,12 @@ import { verifyPassword, createSession, setSessionCookie } from '@/lib/auth'
 import { ok, fail, handleApiError, getClientIp } from '@/lib/api'
 import { logAudit } from '@/lib/audit'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { demoRoleLoginEnabled, DEMO_ROLE_EMAILS } from '@/lib/local-demo-login'
+import {
+  CLOUD_DEMO_ROLE_ACCOUNTS,
+  CLOUD_DEMO_ID,
+  isIsolatedCloudDemoMembership,
+  passwordlessDemoAccount,
+} from '@/lib/local-demo-login'
 
 const loginSchema = z.object({
   email: z.string().email('Email không hợp lệ'),
@@ -22,20 +27,40 @@ export async function POST(req: NextRequest) {
 
     const body = loginSchema.parse(await req.json())
     const email = body.email.trim().toLowerCase()
-    const localDemo =
-      body.localDemo &&
-      demoRoleLoginEnabled(req) &&
-      (DEMO_ROLE_EMAILS as readonly string[]).includes(email)
+    const demoAccount = body.localDemo ? passwordlessDemoAccount(req, email) : undefined
+    const localDemo = Boolean(demoAccount)
 
     const user = await prisma.user.findUnique({
       where: { email },
       include: {
         memberships: {
           where: { isActive: true },
-          include: { company: true, role: true },
+          include: {
+            company: { include: { organization: true } },
+            role: true,
+          },
         },
       },
     })
+
+    if (localDemo && process.env.VERCEL === '1') {
+      const cloudDemoAccount = CLOUD_DEMO_ROLE_ACCOUNTS.find((account) => account.email === email)
+      const isolated = isIsolatedCloudDemoMembership(cloudDemoAccount, user?.id ?? '', user?.memberships ?? [])
+      const seed = await prisma.systemSetting.findUnique({
+        where: { companyId_key: { companyId: CLOUD_DEMO_ID, key: 'cloud-demo-seed-v1' } },
+        select: { valueJson: true },
+      })
+      let seededWithSyntheticData = false
+      try {
+        const marker = JSON.parse(seed?.valueJson ?? 'null')
+        seededWithSyntheticData = marker?.version === 1 && marker?.synthetic === true
+      } catch {
+        seededWithSyntheticData = false
+      }
+      if (!isolated || !user?.isActive || !seededWithSyntheticData) {
+        return fail('Dữ liệu DEMO an toàn chưa được khởi tạo. Hãy kiểm tra PostgreSQL và chạy seed DEMO.', 503)
+      }
+    }
 
     if (!user || !user.isActive || (!localDemo && !verifyPassword(body.password, user.passwordHash))) {
       await logAudit({

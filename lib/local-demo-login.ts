@@ -1,6 +1,52 @@
 import type { NextRequest } from 'next/server'
 
-export const DEMO_ROLE_EMAILS = ['admin@demo.local', 'manager.q3@demo.local', 'sales1@demo.local'] as const
+export const CLOUD_DEMO_ID = 'cloud-demo-v1'
+
+export const CLOUD_DEMO_ROLE_ACCOUNTS = [
+  { email: 'admin@demo.local', id: `${CLOUD_DEMO_ID}-admin`, roleCode: 'OWNER', label: 'Admin' },
+  { email: 'manager@demo.local', id: `${CLOUD_DEMO_ID}-manager`, roleCode: 'BRANCH_MANAGER', label: 'Quản lý' },
+  { email: 'tech@demo.local', id: `${CLOUD_DEMO_ID}-tech`, roleCode: 'TECHNICIAN', label: 'Nhân viên' },
+] as const
+
+export const LOCAL_DEMO_ROLE_ACCOUNTS = [
+  { email: 'admin@demo.local', label: 'Admin' },
+  { email: 'manager.td@demo.local', label: 'Quản lý' },
+  { email: 'sales1@demo.local', label: 'Nhân viên' },
+] as const
+
+export function passwordlessDemoAccount(req: NextRequest, email: string) {
+  if (!demoRoleLoginEnabled(req)) return undefined
+  const normalizedEmail = email.trim().toLowerCase()
+  if (process.env.VERCEL === '1') {
+    return CLOUD_DEMO_ROLE_ACCOUNTS.find((account) => account.email === normalizedEmail)
+  }
+  return LOCAL_DEMO_ROLE_ACCOUNTS.find((account) => account.email === normalizedEmail)
+}
+
+export function isIsolatedCloudDemoMembership(
+  account: (typeof CLOUD_DEMO_ROLE_ACCOUNTS)[number] | undefined,
+  userId: string,
+  memberships: Array<{
+    companyId: string
+    role: { code: string }
+    company: {
+      id: string
+      companyCode: string
+      organization: { code: string }
+    }
+  }>
+) {
+  return Boolean(
+    account &&
+    userId === account.id &&
+    memberships.length === 1 &&
+    memberships[0].companyId === CLOUD_DEMO_ID &&
+    memberships[0].company.id === CLOUD_DEMO_ID &&
+    memberships[0].company.companyCode === 'CLOUD-DEMO' &&
+    memberships[0].company.organization.code === 'CLOUD-DEMO' &&
+    memberships[0].role.code === account.roleCode
+  )
+}
 
 // Explicit opt-in for the loopback-only local demo server, including next start.
 export function localDemoLoginEnabled(req: NextRequest) {

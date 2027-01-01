@@ -1,8 +1,9 @@
 import { Prisma, PrismaClient } from '@prisma/client'
 import { randomBytes, scryptSync } from 'node:crypto'
 import { PERMISSIONS, SYSTEM_ROLES } from '../lib/permissions'
+import { CLOUD_DEMO_ID } from '../lib/local-demo-login'
 
-export const DEMO_ID = 'cloud-demo-v1'
+export const DEMO_ID = CLOUD_DEMO_ID
 export const DIRECT_COUNTS = { NEEDED: 4, ORDERED: 15, RECEIVED: 35, INVOICED: 260, DONE: 161, CANCELLED: 27 }
 export const DEMO_ACCOUNTS = [
   { key: 'admin', email: 'admin@demo.local', name: 'Quản trị DEMO', role: 'OWNER' },
