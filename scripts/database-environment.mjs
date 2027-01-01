@@ -11,5 +11,5 @@ export function databaseEnvironment(env, postgres = false) {
   } else if (url && !url.startsWith('file:')) {
     throw new Error('Local mặc định dùng SQLite. Dùng build:vercel khi kiểm thử PostgreSQL.')
   }
-  return cloud ? 'prisma/schema.postgresql.prisma' : 'prisma/schema.prisma'
+  return cloud ? 'prisma/postgresql/schema.prisma' : 'prisma/schema.prisma'
 }
