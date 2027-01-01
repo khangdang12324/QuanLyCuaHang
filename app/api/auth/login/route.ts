@@ -5,7 +5,7 @@ import { verifyPassword, createSession, setSessionCookie } from '@/lib/auth'
 import { ok, fail, handleApiError, getClientIp } from '@/lib/api'
 import { logAudit } from '@/lib/audit'
 import { checkRateLimit } from '@/lib/rate-limit'
-import { localDemoLoginEnabled } from '@/lib/local-demo-login'
+import { demoRoleLoginEnabled, DEMO_ROLE_EMAILS } from '@/lib/local-demo-login'
 
 const loginSchema = z.object({
   email: z.string().email('Email không hợp lệ'),
@@ -22,7 +22,10 @@ export async function POST(req: NextRequest) {
 
     const body = loginSchema.parse(await req.json())
     const email = body.email.trim().toLowerCase()
-    const localDemo = body.localDemo && localDemoLoginEnabled(req) && email.endsWith('@demo.local')
+    const localDemo =
+      body.localDemo &&
+      demoRoleLoginEnabled(req) &&
+      (DEMO_ROLE_EMAILS as readonly string[]).includes(email)
 
     const user = await prisma.user.findUnique({
       where: { email },

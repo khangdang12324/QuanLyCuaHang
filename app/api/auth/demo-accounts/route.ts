@@ -1,16 +1,16 @@
 import { prisma } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
 import { NextRequest } from 'next/server'
-import { localDemoLoginEnabled } from '@/lib/local-demo-login'
+import { demoRoleLoginEnabled, DEMO_ROLE_EMAILS } from '@/lib/local-demo-login'
 
 export async function GET(req: NextRequest) {
-  const passwordless = localDemoLoginEnabled(req)
+  const passwordless = demoRoleLoginEnabled(req)
   if (!passwordless && (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_MODE !== 'true')) {
     return fail('Not available', 404)
   }
 
   const memberships = await prisma.membership.findMany({
-    where: { isActive: true, company: { isActive: true }, user: { isActive: true, email: { in: ['admin@demo.local', 'manager.q3@demo.local', 'sales1@demo.local'] } } },
+    where: { isActive: true, company: { isActive: true }, user: { isActive: true, email: { in: [...DEMO_ROLE_EMAILS] } } },
     include: {
       user: { select: { email: true, name: true } },
       company: { select: { name: true, companyCode: true } },
