@@ -1,5 +1,12 @@
 # Changelog
 
+## v2.2.1 — 2027-01-01 (`feat/ui-ux-overhaul`)
+- Thêm `components/erp/Portal.tsx` và hệ thống z-index thống nhất (`--z-*`) trong `app/globals.css`; đưa Drawer/Modal ở `/direct`, `/purchases`, `ProductDetailDrawer` ra `document.body` để sửa triệt để lỗi sticky header & topbar đè lên Drawer.
+- Sửa `tests/direct-api.test.ts` dùng `User` fixture thật và kiểm tra `AuditLog` được ghi thật (hết cảnh báo foreign key).
+- Sửa nhãn đăng nhập nhanh trên `/login` thành **Admin**, **Quản lý**, **Nhân viên**.
+- Bổ sung bộ seed DEMO an toàn & idempotent (`prisma/seed-direct.ts`, `prisma/seed-demo.ts`, `prisma/seed-performance.ts`, `prisma/cleanup-demo.ts`): 502 dòng DIRECT đúng số liệu ảnh cũ + 8 lỗi đồng bộ mô phỏng + 80 sản phẩm kho cũ + 3 kho chuyên dụng DEMO.
+- Kiểm thử trình duyệt thật bằng Playwright Chromium (screenshots tại `artifacts/screenshots/ui-fixes/`), xác nhận lớp hiển thị `z-index` và hiệu năng API đạt mục tiêu (< 50ms).
+
 ## v2.2.0 — 2027-01-01 (`feat/ui-ux-overhaul`)
 - Hoàn thiện phân hệ **Hàng DIRECT** (`/direct`) giữ nguyên UI/sidebar/header/theme hiện có:
   - Mở rộng `DirectItem` trong `prisma/schema.prisma` và `prisma/schema.postgresql.prisma` (số lượng thực nhập, kho nhận, thanh toán, serial, bảo hành, ảnh, lý do hủy, trạng thái đồng bộ KiotViet độc lập).

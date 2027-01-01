@@ -329,9 +329,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Mobile Drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden flex">
+        <div className="fixed inset-0 z-[100] lg:hidden flex">
           <div className="fixed inset-0 bg-slate-950/45 backdrop-blur-[1px]" onClick={() => setMobileOpen(false)} />
-          <aside className="relative w-[248px] max-w-[82vw] h-full border-r border-[var(--erp-sidebar-border)] z-10 shadow-xl">
+          <aside className="relative w-[248px] max-w-[82vw] h-dvh border-r border-[var(--erp-sidebar-border)] z-[110] shadow-xl">
             {renderNav(true)}
           </aside>
         </div>
@@ -339,7 +339,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0">
-        <header className="no-print sticky top-0 z-30 h-13 bg-[var(--erp-surface)]/95 backdrop-blur-sm border-b border-[var(--erp-border)] px-3 sm:px-4 flex items-center gap-2">
+        <header className="no-print sticky top-0 z-[30] h-13 bg-[var(--erp-surface)]/95 backdrop-blur-sm border-b border-[var(--erp-border)] px-3 sm:px-4 flex items-center gap-2">
           <button
             type="button"
             aria-label="Mở menu"
@@ -436,7 +436,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
               )}
             </button>
             {notifOpen && (
-              <div className="absolute right-0 mt-2 w-80 sm:w-96 erp-card shadow-lg z-50 overflow-hidden">
+              <div className="absolute right-0 mt-2 w-80 sm:w-96 erp-card shadow-lg z-[40] overflow-hidden">
                 <div className="flex items-center justify-between px-3 py-2 border-b border-[var(--erp-border)] bg-[var(--erp-surface-subtle)]">
                   <span className="text-xs font-semibold">Thông báo</span>
                   <button type="button" onClick={markAllRead} className="text-[11px] text-blue-600 hover:underline flex items-center gap-1">
@@ -496,7 +496,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             </button>
 
             {accountOpen && (
-              <div className="absolute right-0 mt-2 w-60 erp-card shadow-lg z-50 overflow-hidden py-1 text-xs">
+              <div className="absolute right-0 mt-2 w-60 erp-card shadow-lg z-[40] overflow-hidden py-1 text-xs">
                 <div className="px-3 py-2 border-b border-[var(--erp-border)]">
                   <div className="font-semibold text-[var(--erp-ink)] truncate">{session.user.name}</div>
                   <div className="text-[11px] text-[var(--erp-muted)] truncate">{session.user.email}</div>
@@ -542,7 +542,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
           </div>
         </header>
 
-        <main className="flex-1 p-3.5 sm:p-5 max-w-[1600px] w-full mx-auto min-w-0">
+        <main className="flex-1 p-3.5 sm:p-4 w-full min-w-0">
           {children}
         </main>
       </div>

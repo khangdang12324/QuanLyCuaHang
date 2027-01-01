@@ -71,7 +71,7 @@ export function DataTable<TData>({
   emptyDescription,
   pageSize = 20,
   serverPagination,
-  maxHeightClass = 'max-h-[66vh]',
+  maxHeightClass = 'max-h-[calc(100dvh-290px)]',
 }: DataTableProps<TData>) {
   const [sorting, setSorting] = useState<SortingState>([])
   const [localFilter, setLocalFilter] = useState('')
@@ -274,53 +274,74 @@ export function DataTable<TData>({
       )}
 
       {/* Footer Pagination */}
-      {!loading && !error && rows.length > 0 && (
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--erp-border)] bg-[var(--erp-surface-subtle)] text-xs text-[var(--erp-muted)]">
-          <span>
-            {serverPagination
-              ? `Trang ${serverPagination.page} / ${serverPagination.totalPages}${
-                  serverPagination.totalItems !== undefined
-                    ? ` · ${serverPagination.totalItems.toLocaleString('vi-VN')} bản ghi`
-                    : ''
-                }`
-              : `${table.getFilteredRowModel().rows.length.toLocaleString('vi-VN')} bản ghi · Trang ${
-                  table.getState().pagination.pageIndex + 1
-                } / ${Math.max(1, table.getPageCount())}`}
-          </span>
-          <div className="flex items-center gap-1">
-            <button
-              type="button"
-              disabled={serverPagination ? serverPagination.page <= 1 : !table.getCanPreviousPage()}
-              onClick={() =>
-                serverPagination
-                  ? serverPagination.onPageChange(serverPagination.page - 1)
-                  : table.previousPage()
-              }
-              aria-label="Trang trước"
-              className="erp-btn erp-btn-outline erp-btn-sm px-2"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              disabled={
-                serverPagination
-                  ? serverPagination.page >= serverPagination.totalPages
-                  : !table.getCanNextPage()
-              }
-              onClick={() =>
-                serverPagination
-                  ? serverPagination.onPageChange(serverPagination.page + 1)
-                  : table.nextPage()
-              }
-              aria-label="Trang sau"
-              className="erp-btn erp-btn-outline erp-btn-sm px-2"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
+      {!loading && !error && rows.length > 0 && (() => {
+        const curPage = serverPagination
+          ? serverPagination.page
+          : table.getState().pagination.pageIndex + 1
+        const maxPages = serverPagination
+          ? Math.max(1, serverPagination.totalPages)
+          : Math.max(1, table.getPageCount())
+        const goToPage = (next: number) =>
+          serverPagination
+            ? serverPagination.onPageChange(next)
+            : table.setPageIndex(next - 1)
+        return (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-t border-[var(--erp-border)] bg-[var(--erp-surface-subtle)] text-xs text-[var(--erp-muted)]">
+            <span>
+              {serverPagination
+                ? serverPagination.totalItems !== undefined
+                  ? `${serverPagination.totalItems.toLocaleString('vi-VN')} bản ghi`
+                  : `Trang ${curPage} / ${maxPages}`
+                : `${table.getFilteredRowModel().rows.length.toLocaleString('vi-VN')} bản ghi`}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                disabled={serverPagination ? serverPagination.page <= 1 : !table.getCanPreviousPage()}
+                onClick={() =>
+                  serverPagination
+                    ? serverPagination.onPageChange(serverPagination.page - 1)
+                    : table.previousPage()
+                }
+                aria-label="Trang trước"
+                className="erp-btn erp-btn-outline erp-btn-sm px-2"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <select
+                aria-label="Chọn trang"
+                value={curPage}
+                disabled={maxPages <= 1}
+                onChange={(e) => goToPage(Number(e.target.value))}
+                className="erp-input py-1 px-2 text-xs h-7 tabular-nums"
+              >
+                {Array.from({ length: maxPages }, (_, i) => i + 1).map((p) => (
+                  <option key={p} value={p}>
+                    Trang {p} / {maxPages}
+                  </option>
+                ))}
+              </select>
+              <button
+                type="button"
+                disabled={
+                  serverPagination
+                    ? serverPagination.page >= serverPagination.totalPages
+                    : !table.getCanNextPage()
+                }
+                onClick={() =>
+                  serverPagination
+                    ? serverPagination.onPageChange(serverPagination.page + 1)
+                    : table.nextPage()
+                }
+                aria-label="Trang sau"
+                className="erp-btn erp-btn-outline erp-btn-sm px-2"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </div>
   )
 }

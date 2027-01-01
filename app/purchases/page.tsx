@@ -8,6 +8,7 @@ import { DataTable } from '@/components/erp/DataTable'
 import { PageHeader, StatusBadge, formatMoney, formatDateShort } from '@/components/erp/ui'
 import { ProductPhotoPicker } from '@/components/erp/ProductPhotoPicker'
 import { ProductDetailDrawer } from '@/components/erp/ProductDetailDrawer'
+import { Portal } from '@/components/erp/Portal'
 import { useErp } from '@/components/erp/ErpProvider'
 import { PO_STATUS_LABEL, viLabel } from '@/lib/vi-labels'
 
@@ -310,8 +311,9 @@ export default function PurchasesPage() {
 
       {/* Full Detailed Create PO Modal */}
       {showCreate && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5" onClick={() => setShowCreate(false)}>
-          <div onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+        <Portal>
+        <div className="fixed inset-0 z-[120] bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5" onClick={() => setShowCreate(false)}>
+          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="relative z-[130] erp-card w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden">
             <div className="px-5 py-3.5 border-b border-[var(--erp-border)] flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-semibold">Tạo đơn mua hàng</h3>
@@ -472,12 +474,14 @@ export default function PurchasesPage() {
             </div>
           </div>
         </div>
+        </Portal>
       )}
 
       {/* PO Detail Drawer */}
       {selectedPO && (
-        <div className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[1px] flex justify-end" onClick={() => setSelectedPO(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col">
+        <Portal>
+        <div className="fixed inset-0 z-[100] bg-slate-950/45 backdrop-blur-[1px] flex justify-end" onClick={() => setSelectedPO(null)}>
+          <div role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()} className="relative z-[110] w-full max-w-xl h-dvh max-h-dvh min-w-0 min-h-0 bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col">
             <div className="px-5 py-4 border-b border-[var(--erp-border)] flex items-start justify-between gap-3">
               <div>
                 <div className="flex items-center gap-2">
@@ -554,6 +558,7 @@ export default function PurchasesPage() {
             </div>
           </div>
         </div>
+        </Portal>
       )}
 
       {/* Clickable Product Detail Drawer */}

@@ -22,7 +22,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       if (item.version !== body.version) return fail('Phiếu vừa được cập nhật bởi người khác. Hãy tải lại.', 409)
 
       if (body.syncAction === 'QUARANTINE') {
-        await prisma.directItem.updateMany({
+        const res = await prisma.directItem.updateMany({
           where: { ...scope, version: body.version },
           data: {
             syncStatus: 'QUARANTINE',
@@ -30,13 +30,24 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
             version: { increment: 1 },
           },
         })
+        if (!res.count) return fail('Phiếu vừa thay đổi. Hãy tải lại.', 409)
+        await logAudit({
+          ctx,
+          action: 'DIRECT_QUARANTINE',
+          entityType: 'DIRECT_ITEM',
+          entityId: item.id,
+          before: { syncStatus: item.syncStatus },
+          after: { syncStatus: 'QUARANTINE' },
+          reason: body.note || 'Cách ly đồng bộ',
+        })
         return ok({ id, syncStatus: 'QUARANTINE' })
       }
       if (body.syncAction === 'CLEAR_ERROR') {
-        await prisma.directItem.updateMany({
+        const res = await prisma.directItem.updateMany({
           where: { ...scope, version: body.version },
           data: { syncStatus: 'NOT_CONFIGURED', syncError: '', version: { increment: 1 } },
         })
+        if (!res.count) return fail('Phiếu vừa thay đổi. Hãy tải lại.', 409)
         return ok({ id, syncStatus: 'NOT_CONFIGURED' })
       }
 

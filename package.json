@@ -13,6 +13,10 @@
     "db:push": "prisma db push",
     "db:migrate": "prisma migrate dev",
     "db:seed": "tsx prisma/seed.ts",
+    "db:seed:demo": "tsx prisma/seed-demo.ts",
+    "db:seed:direct": "tsx prisma/seed-direct.ts",
+    "db:seed:performance": "tsx prisma/seed-performance.ts",
+    "db:cleanup:demo": "tsx prisma/cleanup-demo.ts",
     "db:sync-pg": "node scripts/sync-pg-schema.mjs"
   },
   "dependencies": {

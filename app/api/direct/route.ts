@@ -51,20 +51,29 @@ export async function GET(req: NextRequest) {
       )
     }
 
-    const [items, total, countsRaw, errorCount, distinctMeta, summaryRows] = await Promise.all([
+    const [items, total, countsRaw, errorCount, distinctSuppliers, distinctAssignees, summaryRows] = await Promise.all([
       prisma.directItem.findMany({ where, orderBy: { updatedAt: 'desc' }, skip, take: pageSize }),
       prisma.directItem.count({ where }),
       prisma.directItem.groupBy({ by: ['status'], where: scope, _count: true }),
       prisma.directItem.count({ where: { ...scope, syncStatus: { in: ['ERROR', 'QUARANTINE'] } } }),
       prisma.directItem.findMany({
-        where: scope,
-        select: { supplier: true, assignee: true },
-        take: 500,
+        where: { ...scope, supplier: { not: '' } },
+        select: { supplier: true },
+        distinct: ['supplier'],
+        orderBy: { supplier: 'asc' },
+        take: 100,
+      }),
+      prisma.directItem.findMany({
+        where: { ...scope, assignee: { not: '' } },
+        select: { assignee: true },
+        distinct: ['assignee'],
+        orderBy: { assignee: 'asc' },
+        take: 100,
       }),
       prisma.directItem.findMany({
         where,
         select: { qty: true, salePrice: true, costPrice: true, paidAmount: true, status: true },
-        take: 1000,
+        take: 2000,
       }),
     ])
 
@@ -78,12 +87,8 @@ export async function GET(req: NextRequest) {
     const totalCostValue = validSummary.reduce((s, r) => s + Number(r.costPrice) * r.qty, 0)
     const totalPaid = validSummary.reduce((s, r) => s + Number(r.paidAmount), 0)
 
-    const suppliers = [...new Set(distinctMeta.map((d) => d.supplier).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'vi')
-    )
-    const assignees = [...new Set(distinctMeta.map((d) => d.assignee).filter(Boolean))].sort((a, b) =>
-      a.localeCompare(b, 'vi')
-    )
+    const suppliers = distinctSuppliers.map((d) => d.supplier).filter(Boolean)
+    const assignees = distinctAssignees.map((d) => d.assignee).filter(Boolean)
 
     return ok({
       items: items.map(({ costPrice, ...item }) => ({

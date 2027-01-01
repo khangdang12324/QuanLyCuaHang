@@ -24,6 +24,7 @@ import { useErp } from '@/components/erp/ErpProvider'
 import { PageHeader, StatusBadge, LoadingState, EmptyState, formatMoney, formatDateShort, formatDateTimeShort, type BadgeTone } from '@/components/erp/ui'
 import { ProductPhotoPicker } from '@/components/erp/ProductPhotoPicker'
 import { ProductDetailDrawer } from '@/components/erp/ProductDetailDrawer'
+import { Portal, useBodyScrollLock, useEscapeKey } from '@/components/erp/Portal'
 import { stages, stageNames, syncStatusNames, type DirectStage } from '@/lib/direct'
 
 type DirectEntry = {
@@ -155,7 +156,7 @@ export default function DirectPage() {
   const [query, setQuery] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
-  const pageSize = 25
+  const [pageSize, setPageSize] = useState(25)
 
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -184,7 +185,7 @@ export default function DirectPage() {
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
 
-  const reqRef = useRef<AbortController | null>(null)
+  const reqIdRef = useRef(0)
   const companyId = session?.company.id
   const activeBranchId = session?.activeBranchId
   const canSeeCost = hasPerm('cost:view')
@@ -196,9 +197,7 @@ export default function DirectPage() {
 
   const load = useCallback(async () => {
     if (!companyId) return
-    reqRef.current?.abort()
-    const ctrl = new AbortController()
-    reqRef.current = ctrl
+    const reqId = ++reqIdRef.current
     setLoading(true)
     setError('')
     try {
@@ -214,8 +213,9 @@ export default function DirectPage() {
       if (from) qs.set('from', from)
       if (to) qs.set('to', to)
 
-      const res = await fetch(`/api/direct?${qs.toString()}`, { signal: ctrl.signal })
+      const res = await fetch(`/api/direct?${qs.toString()}`)
       const json = await res.json()
+      if (reqId !== reqIdRef.current) return
       if (!res.ok) throw new Error(json.error || 'Không tải được dữ liệu.')
       const list: DirectEntry[] = json.data.items ?? []
       setItems(list)
@@ -225,13 +225,23 @@ export default function DirectPage() {
       if (json.data.kiotviet) setKvStatus(json.data.kiotviet)
       setSelected((prev) => (prev ? list.find((x) => x.id === prev.id) ?? null : null))
     } catch (err) {
-      if (!ctrl.signal.aborted) setError(err instanceof Error ? err.message : 'Không tải được dữ liệu.')
+      if (reqId === reqIdRef.current) {
+        setError(err instanceof Error ? err.message : 'Không tải được dữ liệu.')
+      }
     } finally {
-      if (!ctrl.signal.aborted) setLoading(false)
+      if (reqId === reqIdRef.current) setLoading(false)
     }
-  }, [companyId, activeBranchId, statusFilter, typeFilter, supplierFilter, assigneeFilter, from, to, search, page])
+  }, [companyId, activeBranchId, statusFilter, typeFilter, supplierFilter, assigneeFilter, from, to, search, page, pageSize])
 
-  useEffect(() => { load(); return () => reqRef.current?.abort() }, [load])
+  useEffect(() => {
+    void load()
+    return () => { reqIdRef.current += 1 }
+  }, [load])
+
+  useBodyScrollLock(Boolean(selected || creating || action))
+  useEscapeKey(Boolean(action) && !busy, () => setAction(null))
+  useEscapeKey(Boolean(creating) && !busy && !action, () => setCreating(false))
+  useEscapeKey(Boolean(selected) && !action && !creating && !detailProductId, () => setSelected(null))
 
   useEffect(() => {
     if (!creating || !session) return
@@ -488,8 +498,11 @@ export default function DirectPage() {
             description="Tạo yêu cầu DIRECT mới (hỗ trợ nhiều sản phẩm trên cùng một mã DH hoặc YCSC) hoặc thay đổi bộ lọc."
           />
         ) : (
-          <div className="overflow-auto max-h-[62vh]">
-            <table className="erp-table">
+          <div
+            className="overflow-auto w-full"
+            style={{ maxHeight: 'clamp(260px, calc(100dvh - 340px), 680px)' }}
+          >
+            <table className="erp-table w-full">
               <thead>
                 <tr>
                   <th className="w-8">
@@ -526,7 +539,7 @@ export default function DirectPage() {
                     <tr
                       key={item.id}
                       onClick={() => setSelected(item)}
-                      className={`cursor-pointer ${selected?.id === item.id ? 'bg-[var(--erp-primary-soft)]/60' : ''}`}
+                      className={`cursor-pointer transition-colors ${selected?.id === item.id ? 'erp-row-selected' : ''}`}
                     >
                       <td onClick={(e) => e.stopPropagation()}>
                         <input
@@ -608,13 +621,39 @@ export default function DirectPage() {
           </div>
         )}
 
-        <div className="flex items-center justify-between px-3.5 py-2 border-t border-[var(--erp-border)] bg-[var(--erp-surface-subtle)] text-xs text-[var(--erp-muted)]">
-          <span>
-            {selectedIds.length > 0 ? `Đã chọn ${selectedIds.length} dòng · ` : ''}
-            Trang {page} / {totalPages} · {total.toLocaleString('vi-VN')} dòng hàng
-          </span>
-          <div className="flex gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2 border-t border-[var(--erp-border)] bg-[var(--erp-surface-subtle)] text-xs text-[var(--erp-muted)]">
+          <div className="flex flex-wrap items-center gap-2">
+            <span>
+              {selectedIds.length > 0 ? `Đã chọn ${selectedIds.length} dòng · ` : ''}
+              {total.toLocaleString('vi-VN')} dòng hàng
+            </span>
+            <select
+              aria-label="Số dòng mỗi trang"
+              value={pageSize}
+              disabled={loading}
+              onChange={(e) => { setPageSize(Number(e.target.value)); setPage(1) }}
+              className="erp-input py-1 px-2 text-xs h-7"
+            >
+              <option value={25}>25 / trang</option>
+              <option value={50}>50 / trang</option>
+              <option value={100}>100 / trang</option>
+            </select>
+          </div>
+          <div className="flex items-center gap-1.5">
             <button type="button" disabled={page <= 1 || loading} onClick={() => setPage((p) => p - 1)} className="erp-btn erp-btn-outline erp-btn-sm">Trước</button>
+            <select
+              aria-label="Chọn trang"
+              value={page}
+              disabled={loading || totalPages <= 1}
+              onChange={(e) => setPage(Number(e.target.value))}
+              className="erp-input py-1 px-2 text-xs h-7 tabular-nums"
+            >
+              {Array.from({ length: totalPages }, (_, i) => i + 1).map((p) => (
+                <option key={p} value={p}>
+                  Trang {p} / {totalPages}
+                </option>
+              ))}
+            </select>
             <button type="button" disabled={page >= totalPages || loading} onClick={() => setPage((p) => p + 1)} className="erp-btn erp-btn-outline erp-btn-sm">Sau</button>
           </div>
         </div>
@@ -622,23 +661,38 @@ export default function DirectPage() {
 
       {/* Right Slide-over Detail Drawer */}
       {selected && (
-        <div className="fixed inset-0 z-40 bg-slate-950/45 backdrop-blur-[1px] flex justify-end" onClick={() => setSelected(null)}>
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-xl h-full bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col">
-            <div className="px-5 py-4 border-b border-[var(--erp-border)] flex items-start justify-between gap-3">
-              <div className="min-w-0">
+        <Portal>
+        <div
+          className="fixed inset-0 z-[100] bg-slate-950/35 backdrop-blur-[1.5px] flex justify-end erp-overlay-fade"
+          style={{ position: 'fixed', inset: 0, zIndex: 100, display: 'flex', justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.35)' }}
+          onClick={() => setSelected(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Chi tiết ${selected.reference}`}
+            onClick={(e) => e.stopPropagation()}
+            style={{ zIndex: 110, width: 'min(100vw, 560px)', maxWidth: '560px', height: '100dvh', maxHeight: '100dvh' }}
+            className="relative z-[110] min-w-0 min-h-0 bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col overflow-hidden erp-drawer-slide"
+          >
+            <div className="px-4 sm:px-5 py-3.5 border-b border-[var(--erp-border)] flex items-start justify-between gap-3 shrink-0 bg-[var(--erp-surface)]">
+              <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{selected.reference}</span>
                   <StatusBadge label={stageNames[selected.status]} tone={STAGE_TONE[selected.status]} dot />
+                  {(selected.syncStatus === 'ERROR' || selected.syncStatus === 'QUARANTINE') && (
+                    <StatusBadge label={syncStatusNames[selected.syncStatus] ?? selected.syncStatus} tone="red" />
+                  )}
                 </div>
-                <h3 className="text-base font-semibold mt-1 break-words">{selected.name}</h3>
-                <div className="text-xs text-[var(--erp-muted)]">
+                <h3 className="text-sm sm:text-base font-semibold mt-1 break-words leading-snug">{selected.name}</h3>
+                <div className="text-xs text-[var(--erp-muted)] break-words">
                   Khách: {selected.customer}{selected.phone ? ` · ${selected.phone}` : ''} · Phụ trách: {selected.assignee}
                 </div>
               </div>
-              <button type="button" aria-label="Đóng" onClick={() => setSelected(null)} className="erp-btn erp-btn-ghost p-1"><X className="w-4 h-4" /></button>
+              <button type="button" aria-label="Đóng" onClick={() => setSelected(null)} className="erp-btn erp-btn-ghost p-1.5 shrink-0"><X className="w-4 h-4" /></button>
             </div>
 
-            <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs">
+            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden p-4 sm:p-5 space-y-5 text-xs">
               {/* Product Images */}
               {selected.images.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
@@ -742,8 +796,8 @@ export default function DirectPage() {
                     const done = !isCancelled && currentIdx > idx
                     const active = !isCancelled && currentIdx === idx
                     return (
-                      <li key={st.key} className="flex items-center justify-between gap-2">
-                        <div className="flex items-center gap-2">
+                      <li key={st.key} className="flex items-center justify-between gap-3 min-w-0">
+                        <div className="flex items-center gap-2 min-w-0">
                           {done ? (
                             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                           ) : active ? (
@@ -751,11 +805,11 @@ export default function DirectPage() {
                           ) : (
                             <span className="w-3.5 h-3.5 rounded-full border border-[var(--erp-border-strong)] shrink-0 inline-block" />
                           )}
-                          <span className={done ? 'text-emerald-700 dark:text-emerald-400 font-medium' : active ? 'text-blue-600 font-semibold' : 'text-[var(--erp-muted)]'}>
+                          <span className={`truncate ${done ? 'text-emerald-700 dark:text-emerald-400 font-medium' : active ? 'text-blue-600 font-semibold' : 'text-[var(--erp-muted)]'}`}>
                             {st.label}
                           </span>
                         </div>
-                        <span className="text-[11px] text-[var(--erp-muted)]">
+                        <span className="text-[11px] text-[var(--erp-muted)] shrink-0 whitespace-nowrap">
                           {done ? 'Hoàn thành' : active ? 'Đang xử lý' : isCancelled ? 'Đã dừng' : 'Chưa tới bước'}
                         </span>
                       </li>
@@ -782,12 +836,23 @@ export default function DirectPage() {
             </div>
           </div>
         </div>
+        </Portal>
       )}
 
       {/* Multi-item Create Modal */}
       {creating && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5" onClick={() => !busy && setCreating(false)}>
-          <form onSubmit={submitCreate} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-3xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden text-xs">
+        <Portal>
+        <div
+          className="fixed inset-0 z-[120] bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-3 sm:p-5"
+          style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+          onClick={() => !busy && setCreating(false)}
+        >
+          <form
+            onSubmit={submitCreate}
+            onClick={(e) => e.stopPropagation()}
+            style={{ zIndex: 130, width: 'min(96vw, 768px)', maxHeight: '92dvh' }}
+            className="relative z-[130] erp-card w-full max-w-3xl max-h-[92dvh] flex flex-col shadow-2xl overflow-hidden text-xs"
+          >
             <div className="px-5 py-3.5 border-b border-[var(--erp-border)] flex items-center justify-between shrink-0">
               <div>
                 <h3 className="text-sm font-semibold">Tạo yêu cầu Hàng DIRECT</h3>
@@ -900,12 +965,23 @@ export default function DirectPage() {
             </div>
           </form>
         </div>
+        </Portal>
       )}
 
       {/* Workflow Transition Modal */}
       {action && (
-        <div className="fixed inset-0 z-50 bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4" onClick={() => !busy && setAction(null)}>
-          <form onSubmit={submitAction} onClick={(e) => e.stopPropagation()} className="erp-card w-full max-w-md p-5 space-y-3 text-xs shadow-2xl">
+        <Portal>
+        <div
+          className="fixed inset-0 z-[120] bg-slate-950/50 backdrop-blur-[1px] flex items-center justify-center p-4"
+          style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(15, 23, 42, 0.5)' }}
+          onClick={() => !busy && setAction(null)}
+        >
+          <form
+            onSubmit={submitAction}
+            onClick={(e) => e.stopPropagation()}
+            style={{ zIndex: 130, width: 'min(94vw, 448px)', maxHeight: '92dvh' }}
+            className="relative z-[130] erp-card w-full max-w-md max-h-[92dvh] overflow-y-auto p-5 space-y-3 text-xs shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[var(--erp-border)] pb-2.5">
               <h3 className="text-sm font-semibold">{ACTION_LABEL[action.status]}</h3>
               <button type="button" disabled={busy} onClick={() => setAction(null)} className="erp-btn erp-btn-ghost p-1"><X className="w-4 h-4" /></button>
@@ -955,6 +1031,7 @@ export default function DirectPage() {
             </div>
           </form>
         </div>
+        </Portal>
       )}
 
       <ProductDetailDrawer productId={detailProductId} onClose={() => setDetailProductId(null)} onUpdated={load} />

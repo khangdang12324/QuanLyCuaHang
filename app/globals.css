@@ -60,6 +60,20 @@
   --erp-radius-sm: 6px;
   --erp-radius: 8px;
   --erp-radius-lg: 10px;
+
+  /* Unified Z-Index Layer System */
+  --z-base: 0;
+  --z-table-sticky: 10;
+  --z-table-sticky-col: 20;
+  --z-shell: 30;
+  --z-dropdown: 40;
+  --z-drawer-overlay: 100;
+  --z-drawer: 110;
+  --z-modal-overlay: 120;
+  --z-modal: 130;
+  --z-popover: 140;
+  --z-palette: 150;
+  --z-toast: 200;
 }
 
 .dark {
@@ -254,7 +268,7 @@ html, body {
 .erp-table thead th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: var(--z-table-sticky, 10);
   text-align: left;
   font-weight: 600;
   font-size: 0.7rem;
@@ -277,6 +291,14 @@ html, body {
 }
 .erp-table tbody tr:hover {
   background: var(--erp-surface-hover);
+}
+.erp-table tbody tr.erp-row-selected,
+.erp-table tbody tr.erp-row-selected:hover {
+  background: rgba(15, 23, 42, 0.09);
+}
+.dark .erp-table tbody tr.erp-row-selected,
+.dark .erp-table tbody tr.erp-row-selected:hover {
+  background: rgba(255, 255, 255, 0.1);
 }
 .erp-table tbody tr:last-child td {
   border-bottom: none;

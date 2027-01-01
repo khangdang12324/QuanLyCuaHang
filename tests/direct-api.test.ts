@@ -14,14 +14,22 @@ vi.mock('@/lib/auth', async importOriginal => {
 import { GET, POST } from '@/app/api/direct/route'
 import { POST as update } from '@/app/api/direct/[id]/route'
 const created: string[] = []
-afterAll(async () => { await prisma.directItem.deleteMany({ where: { id: { in: created } } }); await prisma.$disconnect() })
+afterAll(async () => {
+  await prisma.auditLog.deleteMany({ where: { entityType: 'DIRECT_ITEM', entityId: { in: created } } })
+  await prisma.directItem.deleteMany({ where: { id: { in: created } } })
+  await prisma.$disconnect()
+})
 const action = (id: string, body: object) => update(new Request('http://localhost/api/direct/' + id, { method: 'POST', body: JSON.stringify(body) }), { params: Promise.resolve({ id }) })
 
 describe('DIRECT API persistence and boundaries', () => {
   it('isolates tenants and branches, enforces permissions, preserves history and does not touch stock', async () => {
-    const branch = await prisma.branch.findFirstOrThrow()
+    const membership = await prisma.membership.findFirstOrThrow({
+      where: { isActive: true, branchId: { not: null } },
+      include: { user: true, branch: true },
+    })
+    const branch = membership.branch!
     context = { companyId: branch.companyId, branchId: branch.id, membershipBranchId: branch.id,
-      canAccessAllBranches: false, userName: 'DIRECT test', userId: 'direct-test',
+      canAccessAllBranches: false, userName: membership.user.name, userId: membership.user.id,
       permissions: new Set(['purchase:view', 'purchase:create', 'purchase:receive', 'purchase:approve', 'finance:create', 'cost:view']),
     } as AuthContext
     const stockBefore = await prisma.stockMovement.count()
@@ -57,6 +65,7 @@ describe('DIRECT API persistence and boundaries', () => {
     expect(JSON.parse(saved.historyJson)).toHaveLength(5)
     expect(saved.receiptRef).toBe('PN1'); expect(saved.invoiceRef).toBe('HD1'); expect(saved.paymentRef).toBe('PT1')
     expect(await prisma.stockMovement.count()).toBe(stockBefore)
+    expect(await prisma.auditLog.count({ where: { entityType: 'DIRECT_ITEM', entityId: id } })).toBeGreaterThanOrEqual(4)
     expect((await action(id, { status: 'CANCELLED', version: 4, evidence: 'Cancel' })).status).toBe(400)
   })
 })

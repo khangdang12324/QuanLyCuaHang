@@ -5,6 +5,7 @@ import { X, Package, Save, Barcode, Warehouse, ShieldCheck } from 'lucide-react'
 import { useErp } from './ErpProvider'
 import { LoadingState, StatusBadge, formatMoney, formatDateShort } from './ui'
 import { ProductPhotoPicker } from './ProductPhotoPicker'
+import { Portal, useBodyScrollLock, useEscapeKey } from './Portal'
 import { SERIAL_STATUS_LABEL, viLabel } from '@/lib/vi-labels'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -51,6 +52,9 @@ export function ProductDetailDrawer({
     }
   }, [productId])
 
+  useBodyScrollLock(Boolean(productId))
+  useEscapeKey(Boolean(productId), onClose)
+
   if (!productId) return null
 
   const canManage = hasPerm('products:manage')
@@ -80,15 +84,19 @@ export function ProductDetailDrawer({
   }
 
   return (
+    <Portal>
     <div
-      className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-[1px] flex justify-end"
+      className="fixed inset-0 z-[120] bg-slate-950/50 backdrop-blur-[1px] flex justify-end"
+      style={{ position: 'fixed', inset: 0, zIndex: 120, display: 'flex', justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' }}
       onClick={onClose}
     >
       <div
         role="dialog"
+        aria-modal="true"
         aria-label="Chi tiết sản phẩm"
         onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-xl h-full bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col"
+        style={{ zIndex: 130, width: 'min(100vw, 576px)', maxWidth: '576px', height: '100dvh', maxHeight: '100dvh' }}
+        className="relative z-[130] w-full max-w-xl h-dvh max-h-dvh min-w-0 min-h-0 bg-[var(--erp-surface)] border-l border-[var(--erp-border)] shadow-2xl flex flex-col"
       >
         <div className="px-5 py-4 border-b border-[var(--erp-border)] flex items-start justify-between gap-3">
           <div className="min-w-0">
@@ -274,5 +282,6 @@ export function ProductDetailDrawer({
         </div>
       </div>
     </div>
+    </Portal>
   )
 }
