@@ -4,3 +4,11 @@ out
 
 *.tsbuildinfo
 .env*
+!.env.example
+prisma/*.db
+prisma/*.db-journal
+prisma/migrations/dev.db*
+uploads/
+coverage/
+playwright-report/
+test-results/

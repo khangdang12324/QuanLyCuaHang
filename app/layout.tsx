@@ -1,8 +1,23 @@
-import "@fontsource/be-vietnam-pro/400.css"
-import "@fontsource/be-vietnam-pro/500.css"
-import "@fontsource/be-vietnam-pro/600.css"
-import "@fontsource/be-vietnam-pro/700.css"
-import "./style.css"
-export const metadata={title:"Vũ Trang Computer • Quản lý cửa hàng"}
-export default function Layout({children}:{children:React.ReactNode}){return <html lang="vi"><body>{children}</body></html>}
-import "./modern.css"
+import '@fontsource/be-vietnam-pro/400.css'
+import '@fontsource/be-vietnam-pro/500.css'
+import '@fontsource/be-vietnam-pro/600.css'
+import '@fontsource/be-vietnam-pro/700.css'
+import './globals.css'
+import type { Metadata } from 'next'
+import { ErpProvider } from '@/components/erp/ErpProvider'
+
+export const metadata: Metadata = {
+  title: 'QuanLyCuaHang ERP • Hệ thống quản trị doanh nghiệp máy tính',
+  description:
+    'Nền tảng ERP, POS, kho serial, giao dịch B2B, sửa chữa, bảo hành và Build PC đa doanh nghiệp.',
+}
+
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return (
+    <html lang="vi" suppressHydrationWarning>
+      <body>
+        <ErpProvider>{children}</ErpProvider>
+      </body>
+    </html>
+  )
+}

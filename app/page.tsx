@@ -1,149 +1,767 @@
-"use client"
-import {useGuard} from './close'
-import {Photos} from './photos'
-import {parts} from './purchase'
-import {Direct,orders,Order} from './direct'
-import {blank,passes,Transactions,Repair,stamp,net} from './repair'
-import Revenue from './revenue'
-import {ChartColumn,Truck,ClipboardList,Clock3,CircleCheck,TriangleAlert,Users,ChevronsUpDown,ArrowUpDown} from 'lucide-react'
-import Invoices,{Bill} from './invoices'
-import {ReceiptText,PackagePlus} from 'lucide-react'
-import {Button} from "../components/ui/button"
-import {useState as state,useRef,useEffect,FormEvent} from "react"
-import {Wrench,Package,Store,ChevronDown,ChevronLeft,ChevronRight,Plus,Search,SlidersHorizontal,Moon,Sun,UserRound,Monitor,Laptop,Printer,Computer,CalendarDays,X,Info,LogOut,ArrowRight,ShieldCheck,Calculator,Columns3,List,Box,MapPin,ImagePlus} from 'lucide-react'
-import {branches,roles,states,paths,categories,techs,day,money,tickets,products,Ticket,Product} from '../services/demo'
-const colors=['#3376f6','#9061e9','#ef9714','#12ad89','#e2694c','#06a1c2','#219456','#828ea1','#df4964']
-const fmt=(s:string)=>s?s.split('-').reverse().join('/'):'Chưa hẹn'
-const clean=(v:string)=>v.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replaceAll('đ','d')
-const match=(q:string,...values:string[])=>clean(values.join(' ')).includes(clean(q.trim()))
-const options=(items:string[])=>items.map(x=><option key={x}>{x}</option>)
-const logo=<div className="brand"><svg width="39" height="38" viewBox="0 0 40 38"><path fill="#2563eb" d="M0 4h11l9 17 9-17h11L23 35h-6Z"/><path fill="#75bcff" d="M15 4h10l-5 10Z"/></svg><div>Vũ Trang<small>COMPUTER</small></div></div>
-function Icon({type}:{type:string}){const I=type==='Laptop'?Laptop:type==='Màn hình'?Monitor:type==='Máy tính bàn'?Computer:type==='Máy in'?Printer:Box;return <span className={'device d'+categories.indexOf(type)}><I size={21}/></span>}
-function Field({title,k,value='',list,type='text',req=false,max,change}:{title:string,k:string,value?:string,list?:string[],type?:string,req?:boolean,max?:number,change?:(s:string)=>void}){
-const props={name:k,required:req,defaultValue:value,onChange:(e:any)=>change?.(e.target.value)}
-return <label>{title}{req&&<b className="red"> *</b>}{list?<select {...props}><option value="">Chọn {title.toLowerCase()}</option>{options(list)}</select>:<input {...props} type={type} min={type==='number'?0:undefined} maxLength={max} pattern={type==='tel'?'[0-9]{9,11}':type==='text'&&req?'.*\\S.*':undefined} title={type==='tel'?'Nhập 9 đến 11 chữ số':undefined}/>}</label>}
-export default function App(){
-const [role,R]=state(0),[goods,G]=state(false),[dark,D]=state(false),[branch,B]=state(''),[q,Q]=state(''),[filter,F]=state(''),[list,L]=state(true),[ts,T]=state<Ticket[]>([]),[ps,P]=state(products),[modal,M]=state(''),[t,A]=state<Ticket>(),[p,E]=state<Product>(),[imgs,I]=state<string[]>([]),[err,H]=state(''),[warn,W]=state(false),[busy,U]=state(false),[ready,J]=state(false)
-const [report,setReport]=state(false)
-const [billing,showBilling]=state(false),[bills,setBills]=state<Bill[]>([]),[invoiceKey,setKey]=state(0)
-const [direct,DPage]=state(true),[os,O]=state(orders),[tech,K]=state(''),[metric,Z]=state(0),[sort,Y]=state(false)
-const [advanced,setAdvanced]=state(blank),[source,setSource]=state<Ticket>()
-function receive(o:Order){
- T(old=>old.map(x=>x.id===o.ticket&&o.step===3?{...x,invoice:o.ref,updated:stamp()}:x.id===o.ticket&&!x.services?.some(l=>l.order===o.id)?{...x,updated:stamp(),services:[...x.services||[],...parts(o,x.tech)]}:x))
-}
-useEffect(()=>{window.scrollTo(0,0)},[direct,goods,billing,report])
-const operator=role===0?'Phúc Khang':role===1?'Minh Khang':'Thu Hà'
-function invoice(item?:Product,repair?:Ticket){
- if(role===1)return;setReport(false);DPage(false)
- E(item);A(repair);M('');showBilling(true);setKey(k=>k+1)
-}
-function saveBill(b:Bill){
- setBills(old=>[b,...old])
- if(b.ticket){
- T(ts.map(x=>x.id===b.ticket?{...x,state:6,invoice:b.ref,paid:b.lines.reduce((s,l)=>s+l.qty*l.price,0),updated:stamp()}:x))
- O(old=>old.map(o=>o.ticket===b.ticket&&[2,3].includes(o.step)?{...o,step:4,ref:b.ref,time:stamp()}:o))
- }
-}
-function addProduct(){DPage(false);showBilling(false);G(true);reset();I([]);A(undefined);E(undefined);M('Thêm hàng hóa')}
-const board=useRef<HTMLDivElement>(null)
-const {dialog,events,request,prompt}=useGuard(modal,()=>M(''),imgs,busy)
-useEffect(()=>{T(tickets().map((x,i)=>({...x,receiver:techs[i%3],place:'Tại cửa hàng',received:day(-Math.floor(i/3))+' 0'+(9-i%3)+':15',paid:i===8?200000:0})));J(true)},[])
-useEffect(()=>{if(modal)dialog.current?.showModal();else dialog.current?.close();dialog.current?.scrollTo(0,0);H('');W(false)},[modal])
-const overdue=(x:Ticket)=>!!x.due&&x.due<day()&&x.state<6
-const metrics=['Tất cả phiếu','Đang xử lý','Chờ trả máy','Trễ hẹn']
-const group=(x:Ticket,i:number)=>[true,x.state<5,x.state===5,overdue(x)][i]
-const scope=ts.filter(x=>!branch||x.branch===branch)
-const admin=role===0,write=role!==2,title=goods?'Hàng hóa':'Yêu cầu sửa chữa',visible=scope.filter(x=>passes(x,advanced)&&group(x,metric)&&(!tech||(x.tech||'Chưa phân công')===tech)&&(!filter||states[x.state]===filter)&&match(q,x.name,x.phone,x.device,'SC'+x.id,'YCSC'+String(x.id).padStart(6,'0'),x.serial,x.issue,x.tech,x.receiver||'')).sort((a,b)=>sort?(a.due||"9999").localeCompare(b.due||"9999"):b.id-a.id),items=ps.filter(x=>(!filter||x.category===filter)&&match(q,x.name,x.code,x.barcode,x.brand))
-function reset(){setAdvanced(blank);K('');Z(0);Y(false);Q('');F('');board.current?.scrollTo(0,0)}
-function open(x:Ticket){G(false);A(x);M('Yêu cầu sửa chữa')}
-function detail(x:Product){E(x);M('Chi tiết hàng hóa')}
-function add(){I([]);A(undefined);E(undefined);M(goods?'Thêm hàng hóa':'Tiếp nhận máy')}
-function save(e:FormEvent<HTMLFormElement>){
-e.preventDefault();if(busy)return;const data=new FormData(e.currentTarget),v=(k:string)=>String(data.get(k)??'').trim()
-if(goods&&admin){
-if(ps.some(x=>x.id!==p?.id&&x.code.toLowerCase()===v('code').toLowerCase()))return H('Mã hàng đã tồn tại. Hãy chọn mã khác.')
-let row={id:p?.id??ps.length,name:v('name'),code:v('code'),barcode:v('barcode'),category:v('category'),brand:v('brand'),cost:v('cost'),sale:v('sale'),stock:[v('s0'),v('s1')],serial:data.has('serial'),warranty:v('warranty'),description:v('description'),images:imgs}
-P([row,...ps.filter(x=>x.id!==row.id)])
-}else if(!goods&&write){
-if(!v('issue'))return H('Vui lòng nhập tình trạng lỗi.')
-let row={received:stamp(),place:v("place"),receiver:v("receiver"),note:v("note"),id:ts[0].id+1,device:v('device')||v('type'),name:v('name'),phone:v('phone'),branch:v('branch'),type:v('type'),state:0,issue:v('issue'),price:v('price'),serial:v('serial'),extras:v('extras'),tech:v('tech'),invoice:'',due:v('due'),images:imgs}
-T([row,...ts]);if(branch)B(row.branch);L(true)
-}
-reset();M('')
+'use client'
+
+import React, { useEffect, useState, useCallback } from 'react'
+import Link from 'next/link'
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  BarChart,
+  Bar,
+  PieChart,
+  Pie,
+  Cell,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+  LineChart,
+  Line,
+} from 'recharts'
+import {
+  TrendingUp,
+  TrendingDown,
+  Info,
+  RefreshCw,
+  ArrowUpRight,
+  AlertTriangle,
+  Clock,
+  CheckCircle2,
+  LayoutGrid,
+  ShoppingBag,
+  Wallet,
+  Boxes,
+  Wrench,
+} from 'lucide-react'
+import { ErpShell } from '@/components/erp/ErpShell'
+import {
+  PageHeader,
+  LoadingState,
+  ErrorBanner,
+  StatusBadge,
+  formatMoney,
+  formatCompactMoney,
+  formatDateShort,
+} from '@/components/erp/ui'
+import { useErp } from '@/components/erp/ErpProvider'
+
+const COLORS = ['#2563eb', '#059669', '#d97706', '#7c3aed', '#0891b2', '#dc2626', '#64748b', '#db2777']
+
+type DashTab = 'overview' | 'sales' | 'finance' | 'inventory' | 'technical'
+
+interface KpiItem {
+  value: number
+  prev: number
+  growth: number | null
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type DashboardData = Record<string, any>
 
+function KpiCard({
+  label,
+  item,
+  format = 'money',
+  tooltip,
+  href,
+  sparkData,
+  sparkKey,
+  sparkColor = '#2563eb',
+}: {
+  label: string
+  item: KpiItem | null | undefined
+  format?: 'money' | 'number' | 'percent'
+  tooltip: string
+  href?: string
+  sparkData?: Array<Record<string, number>>
+  sparkKey?: string
+  sparkColor?: string
+}) {
+  if (!item) {
+    return (
+      <div className="erp-card p-3.5 opacity-60">
+        <div className="flex items-center justify-between text-[11px] font-medium text-[var(--erp-muted)]">
+          <span>{label}</span>
+          <Info className="w-3 h-3" />
+        </div>
+        <div className="text-sm font-medium mt-2 text-[var(--erp-muted)]">Ẩn theo phân quyền</div>
+      </div>
+    )
+  }
 
+  const valueText =
+    format === 'money'
+      ? formatCompactMoney(item.value)
+      : format === 'percent'
+        ? `${item.value}%`
+        : item.value.toLocaleString('vi-VN')
+  const fullValueText =
+    format === 'money' ? formatMoney(item.value) : valueText
+  const prevText =
+    format === 'money'
+      ? formatCompactMoney(item.prev)
+      : format === 'percent'
+        ? `${item.prev}%`
+        : item.prev.toLocaleString('vi-VN')
 
+  const isPositive = (item.growth ?? 0) >= 0
 
+  const card = (
+    <div
+      title={fullValueText}
+      className="erp-card p-3.5 h-full flex flex-col justify-between hover:border-[var(--erp-primary-border)] transition-colors group"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-[11.5px] font-medium text-[var(--erp-muted)] truncate">{label}</span>
+        <span
+          title={tooltip}
+          className="text-[var(--erp-muted-light)] hover:text-[var(--erp-ink)] cursor-help shrink-0"
+        >
+          <Info className="w-3 h-3" />
+        </span>
+      </div>
 
+      <div className="flex items-end justify-between gap-2 mt-1.5">
+        <div className="min-w-0">
+          <div className="text-[20px] font-semibold tracking-tight tabular-nums leading-tight text-[var(--erp-ink)]">
+            {valueText}
+          </div>
+          <div className="flex items-center gap-1.5 mt-1.5 text-[11px]">
+            {item.growth !== null && (
+              <span
+                className={`inline-flex items-center gap-0.5 px-1.5 py-[1px] rounded font-medium tabular-nums ${
+                  isPositive
+                    ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300'
+                    : 'bg-red-50 text-red-700 dark:bg-red-950/60 dark:text-red-300'
+                }`}
+              >
+                {isPositive ? <TrendingUp className="w-2.5 h-2.5" /> : <TrendingDown className="w-2.5 h-2.5" />}
+                {isPositive ? '+' : ''}
+                {item.growth}%
+              </span>
+            )}
+            <span className="text-[var(--erp-muted)] truncate">vs {prevText}</span>
+          </div>
+        </div>
 
+        {sparkData && sparkKey && sparkData.length > 1 && (
+          <div className="w-16 h-9 shrink-0 opacity-85 group-hover:opacity-100">
+            <ResponsiveContainer width="100%" height="100%">
+              <LineChart data={sparkData}>
+                <Line
+                  type="monotone"
+                  dataKey={sparkKey}
+                  stroke={sparkColor}
+                  strokeWidth={1.75}
+                  dot={false}
+                  isAnimationActive={false}
+                />
+              </LineChart>
+            </ResponsiveContainer>
+          </div>
+        )}
+      </div>
+    </div>
+  )
 
-
-
-
-async function upload(files:FileList|null){
-if(!files)return
-U(true);H('')
-try{const a=await Promise.all(Array.from(files).map(f=>new Promise<string>((ok,no)=>{const reader=new FileReader();reader.onload=()=>ok(String(reader.result));reader.onerror=no;reader.readAsDataURL(f)})));I([...imgs,...a])}catch{H('Không đọc được ảnh, vui lòng chọn lại.')}finally{U(false)}
+  return href ? <Link href={href} className="block h-full">{card}</Link> : card
 }
-const images=(arr:string[])=><div className="flex gap-2 flex-wrap">{arr.map((s,i)=><img key={i} src={s} alt={'Ảnh '+(i+1)} className="w-28 rounded-lg"/>)}</div>
-const form=modal==='Tiếp nhận máy'||modal==='Thêm hàng hóa'||modal==='Sửa hàng hóa'
-const nav=<>{[Wrench,Package].map((Ic,i)=><button key={i} className={!report&&!direct&&!billing&&goods===!!i?'active':''} onClick={()=>{setReport(false);showBilling(false);DPage(false);G(!!i);reset()}}><Ic/>{i?'Hàng hóa':'Sửa chữa'}</button>)}<button className={direct?'active':''} onClick={()=>{setReport(false);setSource(undefined);DPage(true);showBilling(false);reset()}}><Truck/>Đặt hàng</button>{role!==1&&<button className={billing?'active':''} onClick={()=>{if(!billing)invoice()}}><ReceiptText/>Hóa đơn</button>}{role!==1&&<button className={report?'active':''} onClick={()=>{DPage(false);showBilling(false);setReport(true)}}><ChartColumn/>Doanh thu</button>}</>
-return <div className={dark?'shell dark':'shell'}>
-<aside>{logo}<small>VẬN HÀNH</small>{nav}<div className="demo"><strong><Info size={17}/> Bản demo</strong>Chưa kết nối KiotViet. Tải lại trang sẽ xóa thay đổi.</div><button onClick={()=>M('Đăng nhập demo')}><UserRound/>Đổi vai trò</button><button onClick={()=>M('Đã đăng xuất')}><LogOut/>Đăng xuất</button></aside>
-<header><div className="branch"><Store/><select aria-label="Chi nhánh" value={branch} onChange={e=>{setSource(undefined);B(e.target.value);if(billing)invoice()}}><option value="">Tất cả chi nhánh</option>{options(branches)}</select><ChevronDown size={16}/></div><div className="grow"/><button aria-label="Đổi giao diện" onClick={()=>D(!dark)}>{dark?<Sun/>:<Moon/>}</button><button className="profile" onClick={()=>M('Đăng nhập demo')}><span className="avatar">{admin?'PK':role===1?'MK':'TH'}</span><div>{operator}<small>{roles[role]}</small></div><ChevronDown size={16}/></button></header>
-<main><div className="mobile">Bản demo • Dữ liệu mất khi tải lại trang</div>
- {report&&role!==1?<Revenue key={branch} collect={code=>setBills(old=>old.map(b=>b.code===code?{...b,paid:b.lines.reduce((n,l)=>n+l.qty*l.price,0)}:b))} bills={bills} tickets={ts} orders={os} branch={branch}/>:direct?<Direct products={ps} key={branch+'-'+(source?.id||0)} initial={source} tickets={ts} link={receive} open={open} all={os} operator={operator} update={O} branch={branch} role={role}/>:billing&&role!==1?<Invoices key={invoiceKey} branch={branch} operator={operator} bills={bills} save={saveBill} products={ps} tickets={ts.filter(x=>!os.some(o=>o.ticket===x.id&&[0,1,6].includes(o.step)))} product={p} ticket={t}/>:<>
-<div className="row heading quick"><h1>{title}</h1><div className="shortcuts">{admin&&!goods&&<button className="outlineBtn" onClick={addProduct}><PackagePlus size={18}/>Thêm hàng hóa</button>}{role!==1&&<button className="outlineBtn" onClick={()=>invoice()}><ReceiptText size={18}/>Xuất hóa đơn</button>}{(goods?admin:write)&&<Button onClick={add}><Plus/>{goods?'Thêm hàng hóa':'Tiếp nhận máy'}</Button>}</div></div>
-{!goods&&<div className="metrics">{[ClipboardList,Clock3,CircleCheck,TriangleAlert].map((Ic,i)=><button key={i} aria-pressed={metric===i} className={'metric m'+i} onClick={()=>{reset();Z(i===metric?0:i);L(true)}}><span><Ic size={23}/></span><div>{metrics[i]}<strong>{scope.filter(x=>group(x,i)).length}</strong></div></button>)}</div>}
-<div className={'panel '+(!goods&&!list?'asBoard':'')}>
-<div className="row tools"><div className="search"><Search/><input placeholder={goods?'Tìm tên, mã hàng, mã vạch…':'Tìm mã phiếu, khách, SĐT…'} value={q} onChange={e=>Q(e.target.value)}/>{q&&<button aria-label="Xóa tìm kiếm" onClick={()=>Q('')}><X/></button>}</div>
-<div className="filter"><SlidersHorizontal/><select aria-label="Lọc" value={filter} onChange={e=>{F(e.target.value);board.current?.scrollTo(0,0)}}><option value="">{goods?'Tất cả nhóm':'Trạng thái'}</option>{options(goods?categories:states)}</select><ChevronDown size={15}/></div>
-{!goods&&<><div className="filter tech"><Users/><select value={tech} aria-label="Kỹ thuật viên" onChange={e=>K(e.target.value)}><option value="">Kỹ thuật viên</option>{options([...techs,'Chưa phân công'])}</select><ChevronDown/></div><div className="grow"/><div className="switch">{[List,Columns3].map((Ic,i)=><button aria-label={i?'Kanban':'Danh sách'} className={list===!i?'chosen':''} key={i} onClick={()=>L(!i)}><Ic/>{i?'Kanban':'Danh sách'}</button>)}</div>
-{!list&&!filter&&<div className="arrows">{[ChevronLeft,ChevronRight].map((Ic,i)=><button key={i} aria-label={i?'Sang phải':'Sang trái'} onClick={()=>board.current?.scrollBy({left:(i?1:-1)*((board.current?.firstElementChild?.clientWidth||280)+16),behavior:'smooth'})}><Ic/></button>)}</div>}</>}</div>
-{!ready?'Đang tải…':(goods||!list)&&!(goods?items:visible).length?<div className="empty">Không có {goods?'hàng hóa':'phiếu'} phù hợp.<button onClick={reset}>Xóa bộ lọc</button></div>:goods?<div className="table"><table><thead><tr><th>Hàng hóa</th><th>Nhóm hàng</th>{role!==1&&<th>Giá vốn</th>}<th>Giá bán</th>{branches.map(b=>(!branch||branch===b)&&<th key={b}>{b}</th>)}</tr></thead><tbody>{items.map(x=><tr key={x.id} onClick={()=>detail(x)}><td><button>{x.images[0]?<img className="size-11 rounded-lg object-cover" src={x.images[0]} alt=""/>:<Icon type={x.category}/>}<div>{x.name}<small>{x.code}</small></div></button></td><td>{x.category}</td>{role!==1&&<td>{money(x.cost)}</td>}<td>{money(x.sale)}</td>{x.stock.map((v,i)=>(!branch||branch===branches[i])&&<td key={i}>{v}</td>)}</tr>)}</tbody></table></div>:list?<Transactions rows={visible} open={open} f={advanced} set={setAdvanced} reset={reset}/>:
 
+const CHART_TOOLTIP_STYLE = {
+  backgroundColor: 'var(--erp-surface)',
+  border: '1px solid var(--erp-border)',
+  borderRadius: '8px',
+  fontSize: '12px',
+  color: 'var(--erp-ink)',
+  boxShadow: 'var(--erp-shadow-md)',
+}
 
+export default function DashboardPage() {
+  const { session, hasPerm } = useErp()
+  const [tab, setTab] = useState<DashTab>('overview')
+  const [preset, setPreset] = useState('12m')
+  const [categoryId, setCategoryId] = useState('')
+  const [staffId, setStaffId] = useState('')
+  const [paymentMethod, setPaymentMethod] = useState('')
+  const [from, setFrom] = useState('')
+  const [to, setTo] = useState('')
+  const [data, setData] = useState<DashboardData | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
 
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    try {
+      const qs = new URLSearchParams({ preset })
+      if (categoryId) qs.set('categoryId', categoryId)
+      if (staffId) qs.set('staffId', staffId)
+      if (paymentMethod) qs.set('paymentMethod', paymentMethod)
+      if (preset === 'custom' && from) qs.set('from', from)
+      if (preset === 'custom' && to) qs.set('to', to)
+      const res = await fetch(`/api/dashboard?${qs.toString()}`, { cache: 'no-store' })
+      const json = await res.json()
+      if (!res.ok) setError(json.error || 'Không tải được dữ liệu dashboard.')
+      else setData(json.data)
+    } catch {
+      setError('Lỗi kết nối khi tải dashboard.')
+    } finally {
+      setLoading(false)
+    }
+  }, [preset, categoryId, staffId, paymentMethod, from, to, session?.company.id, session?.activeBranchId])
 
+  useEffect(() => {
+    if (session) load()
+  }, [session, load])
 
+  const kpis = data?.kpis
+  const charts = data?.charts
+  const tables = data?.tables
+  const filterOpts = data?.meta?.filterOptions
 
+  const tabs: Array<{ key: DashTab; label: string; icon: React.ComponentType<{ className?: string }> }> = [
+    { key: 'overview', label: 'Tổng quan', icon: LayoutGrid },
+    { key: 'sales', label: 'Bán hàng', icon: ShoppingBag },
+    ...(hasPerm(['finance:view', 'debt:view', 'profit:view']) ? [{ key: 'finance' as DashTab, label: 'Tài chính', icon: Wallet }] : []),
+    { key: 'inventory', label: 'Kho hàng', icon: Boxes },
+    { key: 'technical', label: 'Kỹ thuật', icon: Wrench },
+  ]
 
+  const heatmapDays = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN']
+  const heatmapSlots = ['8-11h', '11-14h', '14-17h', '17-21h']
+  const maxHeat = Math.max(1, ...(charts?.heatmap?.map((c: { value: number }) => c.value) ?? [1]))
 
+  return (
+    <ErpShell>
+      <PageHeader
+        title="Tổng quan kinh doanh"
+        subtitle={`Phân tích trực tiếp từ database • ${session?.company.name} • Loại trừ giao dịch nội bộ`}
+        actions={
+          <>
+            <button type="button" onClick={load} className="erp-btn erp-btn-outline erp-btn-sm">
+              <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} /> Làm mới
+            </button>
+            {hasPerm('reports:view') && (
+              <Link href="/reports" className="erp-btn erp-btn-primary erp-btn-sm">
+                Xuất báo cáo <ArrowUpRight className="w-3.5 h-3.5" />
+              </Link>
+            )}
+          </>
+        }
+      />
 
-<div className="board" ref={board}>{states.map((s,i)=>{
-let rows=visible.filter(x=>x.state===i)
-if(filter&&s!==filter||!filter&&i>=6&&!rows.length)return null
-return <section key={s}><h2><i style={{background:colors[i]}}/>{s}<span>{rows.length}</span></h2>
-{!rows.length&&<small className="text-center p-6">Chưa có phiếu</small>}
-{rows.map(x=><button key={x.id} className="card" onClick={()=>open(x)}>
-<div className="row"><span className="code">SC{x.id}</span><small className="flex items-center gap-1"><MapPin size={14}/>{x.branch}</small></div>
-<div className="deviceRow"><Icon type={x.type}/><strong>{x.device}</strong></div>
-<p>{x.issue}</p><div className="customer"><UserRound size={16}/>{x.name}</div>
-<footer><span className={x.due&&x.due<day()&&i<5?'red':''}><CalendarDays size={16}/>{fmt(x.due)}</span>{x.tech?<span title={x.tech} className={'avatar a'+techs.indexOf(x.tech)}>{x.tech.split(' ').map(w=>w[0])}</span>:<small>Chưa phân công</small>}</footer>
-</button>)}</section>})}</div>}
-</div></>}</main><nav>{nav}</nav>
-<dialog aria-label={modal} className={form?(goods?"productModal":"intakeModal"):modal==="Yêu cầu sửa chữa"?"wide":""} ref={dialog} onCancel={e=>{if(busy||modal==='Đã đăng xuất')e.preventDefault();else M('')}} {...(form?events:{})}><div className="row top"><h3>{modal}</h3>{modal!=='Đã đăng xuất'&&<button disabled={busy} aria-label="Đóng" onClick={()=>form?request():M('')}><X/></button>}</div>
-{(modal==='Đăng nhập demo'||modal==='Đã đăng xuất')?<><p>Chọn vai trò để dùng thử</p>{[ShieldCheck,UserRound,Calculator].map((Ic,i)=><button className="role" key={i} onClick={()=>{setReport(false);DPage(false);R(i);showBilling(false);M('');reset()}}><Ic/>{roles[i]}<ArrowRight className="ml-auto"/></button>)}</>:form?
-<form onSubmit={save} onChange={e=>{H('');let f=e.currentTarget;if(goods)W(+f.sale.value<+f.cost.value&&!!f.sale.value)}}>
-{goods?<div className="productBody"><Photos images={imgs} change={I} busy={busy} setBusy={U}/><div><h4>Thông tin hàng hóa</h4><div className="fields">
-<Field title="Tên hàng" k="name" req value={p?.name}/><Field title="Mã hàng" k="code" req value={p?.code}/>
-<Field title="Mã vạch" k="barcode" max={16} value={p?.barcode}/><Field title="Nhóm hàng" k="category" list={categories} req value={p?.category}/>
-<Field title="Thương hiệu" k="brand" value={p?.brand}/><Field title="Mô tả" k="description" value={p?.description}/></div>
-<h4>Giá và tồn kho</h4><div className="fields"><Field title="Giá vốn (₫)" k="cost" type="number" req value={p?.cost}/><Field title="Giá bán (₫)" k="sale" type="number" req value={p?.sale}/>
-{branches.map((b,i)=><Field key={b} title={'Tồn tại '+b} k={'s'+i} type="number" req value={p?.stock[i]}/>)}</div>
-{warn&&<p className="red">Giá bán đang thấp hơn giá vốn.</p>}
-<div className="fields items-center"><label className="flex gap-2 my-4"><input type="checkbox" name="serial" defaultChecked={p?.serial}/>Theo dõi số sê-ri</label>
-<Field title="Bảo hành (tháng)" type="number" k="warranty" value={p?.warranty}/></div></div></div>:<>
-<div className="fields"><Field title="Chi nhánh" k="branch" list={branches} req value={branch}/><Field title="Người nhận" k="receiver" list={['Phúc Khang',...techs,'Thu Hà']} req value={operator}/><Field title="Nơi tiếp nhận" k="place" list={['Tại cửa hàng','Tại nhà khách','Qua vận chuyển']} req value="Tại cửa hàng"/>
-<Field title="Số điện thoại" k="phone" type="tel" req change={v=>{const x=ts.find(y=>y.phone===v);if(x)(dialog.current!.querySelector('input[name=name]') as HTMLInputElement).value=x.name}}/>
-<Field title="Tên khách hàng" k="name" req/><Field title="Loại máy" k="type" list={[...categories.slice(0,3),'Máy in','Khác']} req/>
-<Field title="Tên máy" k="device"/><Field title="Số sê-ri" k="serial"/></div>
-<label>Tình trạng lỗi *<textarea name="issue" required placeholder="Mô tả lỗi và tình trạng bên ngoài của máy"/></label><Field title="Phụ kiện kèm theo" k="extras"/>
-<div className="fields"><Field title="Ngày hẹn trả" k="due" type="date"/><Field title="Công dự kiến (₫)" k="price" type="number"/><Field title="Kỹ thuật viên" k="tech" list={techs}/></div><label>Ghi chú nội bộ<textarea name="note"/></label></>}
-{!goods&&<><label className="upload"><ImagePlus/>Ảnh lúc nhận<input hidden type="file" multiple accept="image/*" onChange={e=>upload(e.target.files)}/></label>{images(imgs)}
-{imgs.length>0&&<button type="button" onClick={()=>I([])}>Xóa ảnh</button>}</>}
-{err&&<p className="red">{err}</p>}<div className="actions"><button disabled={busy} type="button" onClick={request}>Đóng</button><Button disabled={busy}>{goods?'Lưu hàng hóa':'Tạo phiếu'}</Button></div></form>
-:p&&goods?<>{images(p.images)}<h4>{p.name}</h4>{Object.entries({'Mã hàng':p.code,'Nhóm hàng':p.category,'Thương hiệu':p.brand,'Mã vạch':p.barcode,...(role!==1?{'Giá vốn':money(p.cost)}:{}),'Giá bán':money(p.sale),[branches[0]]:p.stock[0],[branches[1]]:p.stock[1],'Theo dõi sê-ri':p.serial?'Có':'Không','Bảo hành':p.warranty&&p.warranty+' tháng','Mô tả':p.description}).map(([k,v])=><div className="pair" key={k}>{k}<strong>{v||'—'}</strong></div>)}
-{role!==1&&<button className="outlineBtn mt-5" onClick={()=>invoice(p)}><ReceiptText size={18}/>Xuất hóa đơn</button>}{admin&&<button className="primary mt-5" onClick={()=>{I(p.images);M('Sửa hàng hóa')}}>Sửa hàng hóa</button>}</>:t?<Repair key={t.id} value={t} products={ps} role={role} blocked={os.some(o=>o.ticket===t.id&&[0,1,6].includes(o.step))} save={next=>{A(next);T(old=>old.map(x=>x.id===next.id?next:x))}} invoice={x=>invoice(undefined,x)} order={x=>{setSource({...x});M('');DPage(true);showBilling(false);if(branch)B(x.branch);window.scrollTo(0,0)}}/>:null}</dialog>{prompt}</div>}
+      {/* Unified Filter Bar */}
+      <div className="erp-card px-3 py-2 mb-4 flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1">
+          {[
+            { k: 'today', l: 'Hôm nay' },
+            { k: '7d', l: '7 ngày' },
+            { k: '30d', l: '30 ngày' },
+            { k: 'month', l: 'Tháng này' },
+            { k: 'quarter', l: 'Quý này' },
+            { k: 'year', l: 'Năm nay' },
+            { k: '12m', l: '12 tháng' },
+            { k: 'custom', l: 'Tùy chỉnh' },
+          ].map((p) => (
+            <button
+              key={p.k}
+              type="button"
+              onClick={() => setPreset(p.k)}
+              className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+                preset === p.k
+                  ? 'bg-[var(--erp-primary-soft)] text-[var(--erp-primary)] border border-[var(--erp-primary-border)]'
+                  : 'text-[var(--erp-muted)] hover:text-[var(--erp-ink)] hover:bg-[var(--erp-surface-hover)] border border-transparent'
+              }`}
+            >
+              {p.l}
+            </button>
+          ))}
+        </div>
+
+        {preset === 'custom' && (
+          <div className="flex items-center gap-1.5">
+            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} className="erp-input py-1 text-xs" />
+            <span className="text-xs text-[var(--erp-muted)]">→</span>
+            <input type="date" value={to} onChange={(e) => setTo(e.target.value)} className="erp-input py-1 text-xs" />
+          </div>
+        )}
+
+        <div className="flex-1" />
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <select aria-label="Lọc danh mục" value={categoryId} onChange={(e) => setCategoryId(e.target.value)} className="erp-input py-1 text-xs max-w-[150px]">
+            <option value="">Mọi danh mục</option>
+            {filterOpts?.categories?.map((c: { id: string; name: string }) => (
+              <option key={c.id} value={c.id}>{c.name}</option>
+            ))}
+          </select>
+          <select aria-label="Lọc nhân viên" value={staffId} onChange={(e) => setStaffId(e.target.value)} className="erp-input py-1 text-xs max-w-[150px]">
+            <option value="">Mọi nhân viên</option>
+            {filterOpts?.users?.map((u: { id: string; name: string }) => (
+              <option key={u.id} value={u.id}>{u.name}</option>
+            ))}
+          </select>
+          <select aria-label="Lọc phương thức thanh toán" value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value)} className="erp-input py-1 text-xs">
+            <option value="">Mọi TT</option>
+            <option value="CASH">Tiền mặt</option>
+            <option value="BANK_TRANSFER">Chuyển khoản</option>
+            <option value="QR">QR</option>
+            <option value="CARD">Thẻ</option>
+          </select>
+        </div>
+      </div>
+
+      {/* BI Category Tabs */}
+      <div className="erp-tabs mb-4" role="tablist" aria-label="Phân nhóm báo cáo">
+        {tabs.map((t) => {
+          const Icon = t.icon
+          const active = tab === t.key
+          return (
+            <button
+              key={t.key}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setTab(t.key)}
+              className={`erp-tab ${active ? 'erp-tab-active' : ''}`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              {t.label}
+            </button>
+          )
+        })}
+      </div>
+
+      {error && <ErrorBanner message={error} onRetry={load} />}
+      {loading && !data ? (
+        <div className="erp-card"><LoadingState rows={6} /></div>
+      ) : data ? (
+        <div className="space-y-4">
+          {/* ==================== TAB: TỔNG QUAN ==================== */}
+          {tab === 'overview' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <KpiCard label="Doanh thu thuần" item={kpis.netRevenue} tooltip="Tổng đơn hoàn tất sau giảm giá" href="/sales" sparkData={charts.timeline} sparkKey="revenue" sparkColor="#2563eb" />
+                <KpiCard label="Lợi nhuận gộp" item={kpis.grossProfit} tooltip="Doanh thu thuần − Giá vốn" sparkData={charts.timeline} sparkKey="profit" sparkColor="#059669" />
+                <KpiCard label="Tổng đơn hàng" item={kpis.totalOrders} format="number" tooltip="Số đơn hợp lệ (không gồm hủy)" href="/sales" sparkData={charts.timeline} sparkKey="orders" sparkColor="#7c3aed" />
+                <KpiCard label="Công nợ phải thu" item={kpis.receivable} tooltip="Dư nợ khách hàng chưa thu" href="/finance?tab=debts" />
+              </div>
+
+              <div className="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                <div className="xl:col-span-8 erp-card p-4">
+                  <div className="flex items-center justify-between mb-3">
+                    <div>
+                      <h2 className="text-sm font-semibold">Doanh thu & Lợi nhuận theo thời gian</h2>
+                      <p className="text-[11px] text-[var(--erp-muted)]">So sánh xu hướng doanh thu thuần và lợi nhuận gộp trong kỳ</p>
+                    </div>
+                  </div>
+                  <div className="h-[290px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <AreaChart data={charts.timeline}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} width={58} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Area type="monotone" dataKey="revenue" name="Doanh thu" stroke="#2563eb" fill="#2563eb" fillOpacity={0.1} strokeWidth={2} />
+                        <Area type="monotone" dataKey="profit" name="Lợi nhuận gộp" stroke="#059669" fill="#059669" fillOpacity={0.1} strokeWidth={2} />
+                      </AreaChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="xl:col-span-4 erp-card p-4 flex flex-col">
+                  <h2 className="text-sm font-semibold mb-1">So sánh chi nhánh</h2>
+                  <p className="text-[11px] text-[var(--erp-muted)] mb-3">Doanh thu thuần theo từng chi nhánh</p>
+                  <div className="flex-1 min-h-[240px]">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.branchStats} layout="vertical" margin={{ left: 0, right: 12 }}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" horizontal={false} />
+                        <XAxis type="number" tickFormatter={formatCompactMoney} tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis type="category" dataKey="name" width={115} tick={{ fontSize: 11, fill: 'var(--erp-ink)' }} axisLine={false} tickLine={false} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Bar dataKey="revenue" name="Doanh thu" fill="#2563eb" radius={[0, 4, 4, 0]} barSize={22} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              {/* Action Queues & Highlights */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="erp-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
+                    <h3 className="text-xs font-semibold flex items-center gap-1.5">
+                      <Clock className="w-3.5 h-3.5 text-amber-500" /> Việc cần xử lý
+                    </h3>
+                    <StatusBadge label={`${tables.pendingApprovals.length + tables.overdueDebts.length + tables.overdueRepairs.length} mục`} tone="amber" />
+                  </div>
+                  <div className="divide-y divide-[var(--erp-border)] max-h-[260px] overflow-y-auto">
+                    {tables.pendingApprovals.slice(0, 4).map((a: { id: string; code: string; type: string; label: string; amount: number; href: string }) => (
+                      <Link key={`pa-${a.id}`} href={a.href} className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--erp-surface-hover)] text-xs">
+                        <div className="min-w-0">
+                          <div className="font-medium truncate"><span className="font-mono text-blue-600">{a.code}</span> · {a.label}</div>
+                          <div className="text-[11px] text-[var(--erp-muted)]">Chờ phê duyệt ({a.type})</div>
+                        </div>
+                        <span className="font-semibold tabular-nums shrink-0">{formatMoney(a.amount)}</span>
+                      </Link>
+                    ))}
+                    {tables.overdueRepairs.slice(0, 3).map((r: { id: string; ticketCode: string; deviceName: string; customerName: string; dueAt: string }) => (
+                      <Link key={`rep-${r.id}`} href="/repairs" className="flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-[var(--erp-surface-hover)] text-xs">
+                        <div className="min-w-0">
+                          <div className="font-medium truncate"><span className="font-mono text-red-600">{r.ticketCode}</span> · {r.deviceName}</div>
+                          <div className="text-[11px] text-[var(--erp-muted)]">{r.customerName}</div>
+                        </div>
+                        <StatusBadge label={`Hẹn ${formatDateShort(r.dueAt)}`} tone="red" />
+                      </Link>
+                    ))}
+                    {tables.pendingApprovals.length === 0 && tables.overdueRepairs.length === 0 && (
+                      <div className="py-8 text-center text-xs text-[var(--erp-muted)]">
+                        <CheckCircle2 className="w-4 h-4 inline mr-1.5 text-emerald-500" /> Không có công việc tồn đọng.
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="erp-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
+                    <h3 className="text-xs font-semibold">Top sản phẩm bán chạy</h3>
+                    <Link href="/products" className="text-[11px] text-blue-600 hover:underline">Xem sản phẩm →</Link>
+                  </div>
+                  <div className="overflow-x-auto">
+                    <table className="erp-table">
+                      <thead><tr><th>Sản phẩm</th><th className="text-right">SL</th><th className="text-right">Doanh thu</th></tr></thead>
+                      <tbody>
+                        {tables.topSellingProducts.slice(0, 5).map((p: { sku: string; name: string; qty: number; revenue: number }, i: number) => (
+                          <tr key={i}>
+                            <td><div className="font-medium text-xs truncate max-w-[240px]">{p.name}</div><div className="text-[10.5px] font-mono text-[var(--erp-muted)]">{p.sku}</div></td>
+                            <td className="text-right tabular-nums text-xs">{p.qty}</td>
+                            <td className="text-right tabular-nums text-xs font-semibold">{formatMoney(p.revenue)}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ==================== TAB: BÁN HÀNG ==================== */}
+          {tab === 'sales' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <KpiCard label="Giá trị đơn TB" item={kpis.avgOrderValue} tooltip="Doanh thu thuần / Số đơn hoàn tất" />
+                <KpiCard label="Tỷ lệ hoàn thành" item={kpis.completionRate} format="percent" tooltip="Đơn hoàn tất / Tổng đơn" />
+                <KpiCard label="Tỷ lệ trả hàng" item={kpis.returnRate} format="percent" tooltip="Đơn trả hàng / Đơn hợp lệ" />
+                <KpiCard label="Khách quay lại" item={kpis.returningCustomers} format="number" tooltip="Khách đã từng mua trước kỳ này" href="/crm" />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Doanh thu theo danh mục</h3>
+                  <div className="h-60">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={charts.byCategory} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2}>
+                          {charts.byCategory.map((_: unknown, idx: number) => <Cell key={idx} fill={COLORS[idx % COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Legend wrapperStyle={{ fontSize: 10 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Phương thức thanh toán</h3>
+                  <div className="h-60">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={charts.byPaymentMethod} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2}>
+                          {charts.byPaymentMethod.map((_: unknown, idx: number) => <Cell key={idx} fill={COLORS[idx % COLORS.length]} />)}
+                        </Pie>
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Legend wrapperStyle={{ fontSize: 10 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Doanh thu theo nguồn bán</h3>
+                  <div className="h-60">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.bySource}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} width={48} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Bar dataKey="value" name="Doanh thu" fill="#2563eb" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Heatmap thời điểm bán hàng</h3>
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-[11px] border-separate border-spacing-1">
+                      <thead>
+                        <tr>
+                          <th className="w-9" />
+                          {heatmapSlots.map((sl) => <th key={sl} className="text-center font-medium text-[var(--erp-muted)]">{sl}</th>)}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {heatmapDays.map((day) => (
+                          <tr key={day}>
+                            <td className="font-medium text-[var(--erp-muted)]">{day}</td>
+                            {heatmapSlots.map((slot) => {
+                              const cell = charts.heatmap.find((h: { day: string; slot: string }) => h.day === day && h.slot === slot)
+                              const ratio = cell ? cell.value / maxHeat : 0
+                              const alpha = Math.max(0.06, Math.min(0.92, ratio))
+                              return (
+                                <td
+                                  key={slot}
+                                  title={`${day} ${slot}: ${cell?.count ?? 0} đơn · ${formatMoney(cell?.value ?? 0)}`}
+                                  className="h-8 rounded text-center font-medium tabular-nums"
+                                  style={{ backgroundColor: `rgba(37, 99, 235, ${alpha})`, color: alpha > 0.45 ? '#fff' : 'var(--erp-ink)' }}
+                                >
+                                  {cell?.count ?? 0}
+                                </td>
+                              )
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Hiệu suất nhân viên bán hàng</h3>
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.byStaff.slice(0, 6)} layout="vertical">
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" horizontal={false} />
+                        <XAxis type="number" tickFormatter={formatCompactMoney} tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis type="category" dataKey="name" width={110} tick={{ fontSize: 11, fill: 'var(--erp-ink)' }} axisLine={false} tickLine={false} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Bar dataKey="revenue" name="Doanh thu" fill="#7c3aed" radius={[0, 4, 4, 0]} barSize={18} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ==================== TAB: TÀI CHÍNH ==================== */}
+          {tab === 'finance' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <KpiCard label="Giá vốn hàng bán" item={kpis.cogs} tooltip="Tổng giá vốn các đơn hoàn tất" />
+                <KpiCard label="Chi phí vận hành" item={kpis.operatingExpense} tooltip="Tổng chi phí thuê, lương, điện nước, marketing" href="/finance?tab=expenses" />
+                <KpiCard label="Lợi nhuận ròng (QT)" item={kpis.netProfit} tooltip="Lợi nhuận gộp − Chi phí vận hành" />
+                <KpiCard label="Công nợ phải trả" item={kpis.payable} tooltip="Dư nợ nhà cung cấp chưa thanh toán" href="/finance?tab=debts" />
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Dòng tiền vào và ra</h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.timeline}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" vertical={false} />
+                        <XAxis dataKey="label" tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} width={56} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar dataKey="cashIn" name="Tiền vào" fill="#059669" radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="cashOut" name="Tiền ra" fill="#dc2626" radius={[3, 3, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Phân nhóm tuổi nợ</h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.agingBuckets}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" vertical={false} />
+                        <XAxis dataKey="bucket" tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 11, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} width={56} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                        <Bar dataKey="receivable" name="Phải thu" fill="#d97706" radius={[3, 3, 0, 0]} />
+                        <Bar dataKey="payable" name="Phải trả" fill="#dc2626" radius={[3, 3, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+              </div>
+
+              <div className="erp-card overflow-hidden">
+                <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
+                  <h3 className="text-xs font-semibold">Danh sách công nợ quá hạn</h3>
+                  <Link href="/finance?tab=debts" className="text-[11px] text-blue-600 hover:underline">Đối soát công nợ →</Link>
+                </div>
+                <div className="overflow-x-auto">
+                  <table className="erp-table">
+                    <thead><tr><th>Chứng từ</th><th>Đối tượng</th><th>Loại</th><th>Hạn</th><th className="text-right">Còn lại</th></tr></thead>
+                    <tbody>
+                      {tables.overdueDebts.length === 0 ? (
+                        <tr><td colSpan={5} className="text-center text-xs text-[var(--erp-muted)] py-6">Không có công nợ quá hạn.</td></tr>
+                      ) : tables.overdueDebts.map((d: { code: string; partyName: string; type: string; remaining: number; overdueDays: number }, i: number) => (
+                        <tr key={i}>
+                          <td className="font-mono text-xs">{d.code}</td>
+                          <td className="text-xs font-medium">{d.partyName}</td>
+                          <td><StatusBadge label={d.type === 'RECEIVABLE' ? 'Phải thu' : 'Phải trả'} tone={d.type === 'RECEIVABLE' ? 'amber' : 'purple'} /></td>
+                          <td><StatusBadge label={`Quá hạn ${d.overdueDays} ngày`} tone="red" /></td>
+                          <td className="text-right tabular-nums text-xs font-semibold text-red-600">{formatMoney(d.remaining)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ==================== TAB: KHO HÀNG ==================== */}
+          {tab === 'inventory' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <KpiCard label="Giá trị tồn kho" item={kpis.inventoryValue} tooltip="∑ (Tồn thực tế × Giá vốn BQ)" href="/inventory" />
+                <div className="erp-card p-3.5">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Cảnh báo sắp hết</div>
+                  <div className="text-[20px] font-semibold tabular-nums mt-1.5 text-amber-600">{tables.lowStock.length}</div>
+                  <div className="text-[11px] text-[var(--erp-muted)] mt-1">SKU dưới định mức</div>
+                </div>
+                <div className="erp-card p-3.5">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Hàng bán chậm</div>
+                  <div className="text-[20px] font-semibold tabular-nums mt-1.5">{tables.slowMovingProducts.length}</div>
+                  <div className="text-[11px] text-[var(--erp-muted)] mt-1">Chưa phát sinh bán trong kỳ</div>
+                </div>
+                <Link href="/inventory?tab=transfers" className="erp-card p-3.5 hover:border-[var(--erp-primary-border)] flex flex-col justify-between">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Quản lý kho</div>
+                  <div className="text-sm font-semibold text-blue-600 mt-2">Chuyển kho / Điều chỉnh →</div>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Cơ cấu giá trị tồn kho theo danh mục</h3>
+                  <div className="h-64">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <BarChart data={charts.inventoryByCategory}>
+                        <CartesianGrid strokeDasharray="3 3" stroke="var(--erp-border)" vertical={false} />
+                        <XAxis dataKey="name" tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} />
+                        <YAxis tickFormatter={formatCompactMoney} tick={{ fontSize: 10, fill: 'var(--erp-muted)' }} axisLine={false} tickLine={false} width={54} />
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} formatter={(v) => formatMoney(Number(v ?? 0))} />
+                        <Bar dataKey="value" name="Giá trị tồn" fill="#0f766e" radius={[4, 4, 0, 0]} />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="erp-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
+                    <h3 className="text-xs font-semibold flex items-center gap-1.5"><AlertTriangle className="w-3.5 h-3.5 text-amber-500" /> Sản phẩm sắp hết hàng</h3>
+                    <Link href="/inventory" className="text-[11px] text-blue-600 hover:underline">Mở kho →</Link>
+                  </div>
+                  <div className="overflow-x-auto max-h-64">
+                    <table className="erp-table">
+                      <thead><tr><th>Sản phẩm</th><th className="text-right">Tồn</th><th className="text-right">Tối thiểu</th></tr></thead>
+                      <tbody>
+                        {tables.lowStock.length === 0 ? (
+                          <tr><td colSpan={3} className="text-center text-xs text-[var(--erp-muted)] py-6">Đủ định mức tồn kho.</td></tr>
+                        ) : tables.lowStock.map((p: { sku: string; name: string; onHand: number; minStock: number }, i: number) => (
+                          <tr key={i}>
+                            <td><div className="text-xs font-medium">{p.name}</div><div className="text-[10.5px] font-mono text-[var(--erp-muted)]">{p.sku}</div></td>
+                            <td className="text-right"><StatusBadge label={String(p.onHand)} tone={p.onHand === 0 ? 'red' : 'amber'} /></td>
+                            <td className="text-right tabular-nums text-xs text-[var(--erp-muted)]">{p.minStock}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+
+          {/* ==================== TAB: KỸ THUẬT ==================== */}
+          {tab === 'technical' && (
+            <>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <KpiCard label="Doanh thu sửa chữa" item={kpis.repairRevenue} tooltip="Tổng doanh thu kênh dịch vụ sửa chữa" href="/repairs" />
+                <div className="erp-card p-3.5">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Phiếu trễ hẹn</div>
+                  <div className="text-[20px] font-semibold tabular-nums mt-1.5 text-red-600">{tables.overdueRepairs.length}</div>
+                  <div className="text-[11px] text-[var(--erp-muted)] mt-1">Cần ưu tiên xử lý</div>
+                </div>
+                <div className="erp-card p-3.5">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Sắp hết bảo hành</div>
+                  <div className="text-[20px] font-semibold tabular-nums mt-1.5 text-amber-600">{tables.expiringWarranties.length}</div>
+                  <div className="text-[11px] text-[var(--erp-muted)] mt-1">Trong 30 ngày tới</div>
+                </div>
+                <Link href="/pc-builder" className="erp-card p-3.5 hover:border-[var(--erp-primary-border)] flex flex-col justify-between">
+                  <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Công cụ cấu hình</div>
+                  <div className="text-sm font-semibold text-blue-600 mt-2">Mở Lắp ráp máy tính →</div>
+                </Link>
+              </div>
+
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <div className="erp-card p-4">
+                  <h3 className="text-sm font-semibold mb-2">Tiến độ phiếu sửa chữa</h3>
+                  <div className="h-60">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie data={charts.repairBreakdown} dataKey="value" nameKey="name" innerRadius={46} outerRadius={78} paddingAngle={2}>
+                          {charts.repairBreakdown.map((_: unknown, idx: number) => (
+                            <Cell key={idx} fill={['#059669', '#2563eb', '#d97706', '#dc2626'][idx % 4]} />
+                          ))}
+                        </Pie>
+                        <Tooltip contentStyle={CHART_TOOLTIP_STYLE} />
+                        <Legend wrapperStyle={{ fontSize: 11 }} />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  </div>
+                </div>
+
+                <div className="erp-card overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
+                    <h3 className="text-xs font-semibold">Phiếu sửa chữa trễ hẹn</h3>
+                    <Link href="/repairs" className="text-[11px] text-blue-600 hover:underline">Bảng tiến độ →</Link>
+                  </div>
+                  <div className="overflow-x-auto max-h-60">
+                    <table className="erp-table">
+                      <thead><tr><th>Mã phiếu</th><th>Thiết bị / Khách</th><th>Hẹn trả</th></tr></thead>
+                      <tbody>
+                        {tables.overdueRepairs.length === 0 ? (
+                          <tr><td colSpan={3} className="text-center text-xs text-[var(--erp-muted)] py-6">Không có phiếu trễ hẹn.</td></tr>
+                        ) : tables.overdueRepairs.map((r: { id: string; ticketCode: string; deviceName: string; customerName: string; dueAt: string }) => (
+                          <tr key={r.id}>
+                            <td className="font-mono text-xs font-medium text-blue-600">{r.ticketCode}</td>
+                            <td><div className="text-xs font-medium">{r.deviceName}</div><div className="text-[10.5px] text-[var(--erp-muted)]">{r.customerName}</div></td>
+                            <td><StatusBadge label={formatDateShort(r.dueAt)} tone="red" /></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      ) : null}
+    </ErpShell>
+  )
+}

@@ -3,7 +3,7 @@ export const roles=['Admin','Nhân viên','Kế toán']
 export const states=['Mới tiếp nhận','Đang kiểm tra','Chờ khách duyệt giá','Đang sửa','Chờ linh kiện','Sửa xong, chờ lấy','Đã thanh toán và trả máy','Trả máy, không sửa','Đã hủy']
 export const paths=[[1],[2],[3,7],[4,5],[3],[6],[],[],[]]
 export const categories=['Laptop','Máy tính bàn','Màn hình','Linh kiện','Phụ kiện']
-export const techs=['Minh Khang','Đức Anh','Tuấn Nguyễn']
+export const techs=['Khang Đặng','Khương Duy','Thái']
 export function day(offset=0){let d=new Date();d.setDate(d.getDate()+offset);return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
 export const money=(n:string)=>Number(n).toLocaleString('vi-VN')+' ₫'
 export function tickets(){return [

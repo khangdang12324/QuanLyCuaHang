@@ -1,34 +1,85 @@
-# Vũ Trang Computer • Quản lý cửa hàng
+# QuanLyCuaHang ERP
 
-## Mở trong VS Code
+## DIRECT — thay VT Sync, tiếp tục dùng KiotViet
 
-1. Cài Node.js 22 hoặc 24 LTS kèm npm.
-2. Giải nén và mở thư mục quanlycuahang có chứa package.json bằng File → Open Folder. Bạn cũng có thể mở quanlycuahang.code-workspace.
-3. Chọn Terminal → New Terminal và chạy lần lượt hai lệnh sau. Lần đầu cần kết nối Internet để cài thư viện.
+Mở `/direct` hoặc chọn **DIRECT · Đặt hàng** trong menu. Mỗi yêu cầu là một món hàng, gắn mã DH/YCSC; nhiều món có thể dùng chung mã phiếu.
+
+Luồng: Chờ đặt → Đã đặt/chờ nhập → Đã nhập/chờ hóa đơn → Đã hóa đơn/chờ thanh toán → Hoàn tất. Hủy/từ chối phải có lý do. Nhật ký lưu người thao tác, thời gian và chứng từ; cập nhật đồng thời được kiểm soát bằng phiên bản phiếu.
+
+**Chưa kết nối API KiotViet.** Nhân viên thực hiện nhập kho, lập hóa đơn và thu tiền trên KiotViet rồi nhập mã chứng từ vào app. DIRECT không tự thay đổi tồn kho, sổ quỹ hoặc dữ liệu KiotViet. Chưa có nhập Excel trong màn hình này. Dữ liệu ERP mẫu không phải dữ liệu công ty thật.
+
+Quyền xem: `purchase:view`, `repair:view` hoặc `sales:view`. Quyền tạo yêu cầu: `purchase:create`, `repair:edit` hoặc `sales:create`. Xác nhận đặt NCC cần `purchase:create`, nhận hàng cần `purchase:receive`, hóa đơn/thanh toán cần `finance:create`, hủy cần `purchase:approve`. Giá nhập chỉ trả về với `cost:view`. Dữ liệu giới hạn theo công ty và chi nhánh đang làm việc.
+
+### Chạy local để sử dụng hằng ngày
+
+Dừng server dev trước khi build. Dùng bản đã biên dịch để không phải chờ biên dịch mỗi lần mở trang:
 
 ```sh
+npm run build
+npm run start:local
+```
+
+Mở `http://127.0.0.1:3000/direct`. Những lần sau chỉ cần `npm run start:local`; sau khi thay mã nguồn cần build lại. Dùng `npm.cmd` nếu PowerShell chặn `npm.ps1`. Khi nâng cấp schema, dừng server trước `npm run db:generate` trên Windows để tránh khóa DLL; sao lưu DB trước `npm run db:push`. Không chạy seed trên dữ liệu công việc đang dùng.
+
+Hệ thống quản trị doanh nghiệp (ERP), bán hàng (POS), quản lý kho & serial, giao dịch B2B hai chiều, dịch vụ sửa chữa, bảo hành và Build PC thông minh dành cho các doanh nghiệp kinh doanh máy tính, laptop, linh kiện và phụ kiện.
+
+## Khởi chạy nhanh trên máy tính
+
+Yêu cầu: **Node.js 22+** (hoặc 24 LTS).
+
+```bash
 npm ci
+cp .env.example .env
+npx prisma generate
+npx prisma db push
+npm run db:seed
 npm run dev
 ```
 
-Mở http://127.0.0.1:3000 hoặc địa chỉ hiện trong Terminal nếu cổng 3000 đang bận. Nhấn Ctrl+C để dừng. Những lần sau chỉ cần npm run dev hoặc nhấn F5 khi mở thư mục dự án.
+Mở trình duyệt tại: `http://127.0.0.1:3000`
 
-Nếu PowerShell chặn npm.ps1 trên Windows, chọn terminal Command Prompt trong VS Code hoặc dùng npm.cmd thay cho npm.
+## Tài khoản demo (chỉ dùng cho môi trường phát triển)
 
-## Kiểm tra
+Mật khẩu chung cho tất cả tài khoản demo: `Demo@2026!`
 
-- Chạy npm test để kiểm tra các phép tính, phân vai, đặt hàng, ảnh và báo cáo.
-- Chạy npm run build để tạo bản web tĩnh trong thư mục out.
+| Email | Vai trò | Doanh nghiệp |
+| --- | --- | --- |
+| `admin@demo.local` | Chủ doanh nghiệp (đa công ty) | Minh Phát Tech + Hoàng Gia |
+| `manager.q3@demo.local` | Quản lý chi nhánh Q.3 | Minh Phát Tech |
+| `sales1@demo.local` | Nhân viên bán hàng (ẩn giá vốn/LN) | Minh Phát Tech |
+| `warehouse1@demo.local` | Thủ kho | Minh Phát Tech |
+| `tech1@demo.local` | Kỹ thuật viên | Minh Phát Tech |
+| `accountant@demo.local` | Kế toán trưởng | Minh Phát Tech |
+| `purchaser@demo.local` | Chuyên viên mua hàng | Minh Phát Tech |
+| `hoanggia@demo.local` | Chủ doanh nghiệp | Hoàng Gia Computer |
+| `namviet@demo.local` | Chủ doanh nghiệp | Nam Việt Digital |
 
-## Mã nguồn
+> **Lưu ý:** Không chạy `db:seed` trên môi trường production. Script seed tự động từ chối chạy khi `NODE_ENV=production`.
 
-- app/page.tsx điều khiển các màn hình và dữ liệu trong phiên.
-- app/direct.tsx và app/purchase.tsx quản lý đặt hàng và hộp đơn công ty.
-- app/repair.tsx, app/photos.tsx và app/invoices.tsx xử lý sửa chữa, hình ảnh và hóa đơn.
-- app/revenue.tsx và app/analytics.tsx hiển thị doanh thu và biểu đồ.
-- app/style.css và app/modern.css định dạng giao diện.
-- services/demo.ts chứa dữ liệu thử nghiệm.
+## Lệnh kiểm thử & Build
 
-## Phạm vi bản demo
+```bash
+npm run typecheck    # Kiểm tra TypeScript strict mode
+npm test             # Chạy bộ test Vitest (unit + DB integration)
+npm run build        # Build production Next.js
+```
 
-Quản trị viên mặc định là Phúc Khang. Chọn Đổi vai trò để thử giao diện khác. Dữ liệu và ảnh chỉ tồn tại trong phiên, tải lại trang sẽ mất thay đổi. Chưa có cơ sở dữ liệu, đăng nhập thực, đồng bộ KiotViet hay gửi đơn tới đối tác thật. Hóa đơn PDF dùng để minh họa nội bộ. Chỉnh sửa bản này trên máy không tự cập nhật website đang chạy.
+## Triển khai Docker & PostgreSQL
+
+```bash
+npm run db:sync-pg   # Đồng bộ prisma/schema.postgresql.prisma
+docker compose up -d
+```
+
+## Tài liệu chi tiết
+
+- [ARCHITECTURE.md](./ARCHITECTURE.md)
+- [DATABASE.md](./DATABASE.md)
+- [API.md](./API.md)
+- [SECURITY.md](./SECURITY.md)
+- [PROGRESS.md](./PROGRESS.md)
+- [CHANGELOG.md](./CHANGELOG.md)
+
+### Đổi tài khoản demo khi chạy local
+
+Đặt `LOCAL_DEMO_LOGIN=true` trong `.env`, rồi khởi động lại server. Mở `/login` và bấm tài khoản để đăng nhập ngay; menu người dùng có mục **Đổi tài khoản**. Chế độ này chỉ áp dụng email `@demo.local` trên `localhost` hoặc `127.0.0.1`. Đặt lại `LOCAL_DEMO_LOGIN=false` để tắt; mật khẩu tài khoản không bị thay đổi.
