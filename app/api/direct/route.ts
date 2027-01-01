@@ -70,10 +70,10 @@ export async function GET(req: NextRequest) {
         orderBy: { assignee: 'asc' },
         take: 100,
       }),
-      prisma.directItem.findMany({
+      prisma.directItem.groupBy({
         where,
-        select: { qty: true, salePrice: true, costPrice: true, paidAmount: true, status: true },
-        take: 2000,
+        by: ['qty', 'status'],
+        _sum: { salePrice: true, costPrice: true, paidAmount: true },
       }),
     ])
 
@@ -83,9 +83,9 @@ export async function GET(req: NextRequest) {
 
     const canSeeCost = ctx.permissions.has('cost:view')
     const validSummary = summaryRows.filter((r) => r.status !== 'CANCELLED')
-    const totalSaleValue = validSummary.reduce((s, r) => s + Number(r.salePrice) * r.qty, 0)
-    const totalCostValue = validSummary.reduce((s, r) => s + Number(r.costPrice) * r.qty, 0)
-    const totalPaid = validSummary.reduce((s, r) => s + Number(r.paidAmount), 0)
+    const totalSaleValue = validSummary.reduce((s, r) => s + Number(r._sum.salePrice ?? 0) * r.qty, 0)
+    const totalCostValue = validSummary.reduce((s, r) => s + Number(r._sum.costPrice ?? 0) * r.qty, 0)
+    const totalPaid = validSummary.reduce((s, r) => s + Number(r._sum.paidAmount ?? 0), 0)
 
     const suppliers = distinctSuppliers.map((d) => d.supplier).filter(Boolean)
     const assignees = distinctAssignees.map((d) => d.assignee).filter(Boolean)
