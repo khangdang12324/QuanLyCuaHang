@@ -64,7 +64,8 @@ const NAV_GROUPS: NavGroup[] = [
   {
     label: 'Tổng quan',
     items: [
-      { label: 'Dashboard', href: '/', icon: LayoutDashboard, perm: 'dashboard:view' },
+      { label: 'DIRECT · Đặt hàng', href: '/direct', icon: Truck, perm: ['purchase:view', 'repair:view', 'sales:view'] },
+      { label: 'Tổng quan', href: '/', icon: LayoutDashboard, perm: 'dashboard:view' },
       { label: 'Báo cáo', href: '/reports', icon: BarChart3, perm: 'reports:view' },
     ],
   },
@@ -91,13 +92,14 @@ const NAV_GROUPS: NavGroup[] = [
     items: [
       { label: 'Sửa chữa', href: '/repairs', icon: Wrench, perm: 'repair:view' },
       { label: 'Bảo hành', href: '/warranty', icon: ShieldCheck, perm: 'warranty:manage' },
-      { label: 'Build PC', href: '/pc-builder', icon: Cpu, perm: 'pcbuild:manage' },
+      { label: 'Lắp ráp máy tính', href: '/pc-builder', icon: Cpu, perm: 'pcbuild:manage' },
     ],
   },
   {
     label: 'Doanh nghiệp',
     items: [
-      { label: 'Company Directory', href: '/directory', icon: Building2 },
+      { label: 'Nhân sự', href: '/staff', icon: Users },
+      { label: 'Danh bạ doanh nghiệp', href: '/directory', icon: Building2 },
       { label: 'Giao dịch B2B', href: '/b2b', icon: Inbox, perm: 'b2b:view', badgeKey: 'pendingB2B' },
       { label: 'Đơn chờ duyệt', href: '/b2b?box=pending', matchPath: '/b2b?box=pending', icon: Clock, perm: 'b2b:approve' },
     ],
@@ -234,7 +236,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                 QuanLyCuaHang
               </div>
               <div className="text-[10px] text-[var(--erp-muted)] font-medium">
-                ERP Workspace
+                Quản lý cửa hàng
               </div>
             </div>
           )}
@@ -524,6 +526,9 @@ function ShellInner({ children }: { children: React.ReactNode }) {
                 )}
                 <Link href="/settings" className="flex items-center gap-2 px-3 py-2 hover:bg-[var(--erp-surface-hover)]">
                   <Settings className="w-3.5 h-3.5 text-[var(--erp-muted)]" /> Cài đặt doanh nghiệp
+                </Link>
+                <Link href="/login" className="flex items-center gap-2 px-3 py-2 hover:bg-[var(--erp-surface-hover)]">
+                  <LogOut className="w-3.5 h-3.5" /> Đổi tài khoản
                 </Link>
                 <button
                   type="button"

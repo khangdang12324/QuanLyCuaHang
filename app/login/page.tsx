@@ -19,6 +19,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [passwordless, setPasswordless] = useState(false)
   const [demoAccounts, setDemoAccounts] = useState<DemoAcc[]>([])
   const { refreshSession, toast } = useErp()
   const router = useRouter()
@@ -27,20 +28,20 @@ export default function LoginPage() {
     fetch('/api/auth/demo-accounts')
       .then((r) => (r.ok ? r.json() : null))
       .then((j) => {
-        if (j?.data?.accounts) setDemoAccounts(j.data.accounts)
+        if (j?.data?.accounts) { setDemoAccounts(j.data.accounts); setPasswordless(j.data.passwordless === true) }
       })
       .catch(() => {})
   }, [])
 
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault()
+  const login = async (accountEmail: string, localDemo = false) => {
+    if (busy) return
     setError('')
     setBusy(true)
     try {
       const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email: accountEmail, password: localDemo ? undefined : password, localDemo }),
       })
       const json = await res.json()
       if (!res.ok) {
@@ -76,8 +77,8 @@ export default function LoginPage() {
             Vận hành chuỗi cửa hàng, kho serial, sửa chữa & B2B trên một nền tảng.
           </h1>
           <p className="text-sm text-slate-400 leading-relaxed max-w-md">
-            Thiết kế đa doanh nghiệp (multi-tenant), phân quyền chi tiết theo vai trò và chi nhánh,
-            đối soát công nợ, kiểm soát tương thích Build PC và nhật ký hoạt động bảo mật.
+            Quản lý nhiều doanh nghiệp, phân quyền chi tiết theo vai trò và chi nhánh,
+            đối soát công nợ, kiểm soát tương thích Lắp ráp máy tính và nhật ký hoạt động bảo mật.
           </p>
         </div>
 
@@ -99,7 +100,38 @@ export default function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={submit} className="erp-card p-6 space-y-4">
+          {passwordless && error && <p role="alert" className="text-sm text-red-600">{error}</p>}
+          {demoAccounts.length > 0 && (
+            <div className="erp-card p-4 space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-[var(--erp-ink)]">{passwordless ? 'Chọn tài khoản để vào ngay' : 'Tài khoản thử nghiệm'}</span>
+                <span className="text-[11px] text-[var(--erp-muted)]">{passwordless ? 'Local · Không cần mật khẩu' : 'Mật khẩu: Demo@2026!'}</span>
+              </div>
+              <div className="max-h-[60vh] overflow-y-auto divide-y divide-[var(--erp-border)]">
+                {demoAccounts.map((acc) => (
+                  <button
+                    key={acc.email}
+                    type="button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (passwordless) { login(acc.email, true); return }
+                      setEmail(acc.email)
+                      setPassword('Demo@2026!')
+                    }}
+                    className="w-full py-1.5 text-left flex items-center justify-between gap-2 hover:bg-[var(--erp-surface-muted)] px-1.5 rounded text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-medium truncate">{acc.name}</div>
+                      <div className="text-[11px] text-[var(--erp-muted)] truncate">{acc.name === 'Admin' ? 'Toàn quyền quản trị' : acc.name === 'Quản lý' ? 'Quản lý hoạt động cửa hàng' : 'Thực hiện công việc hằng ngày'}</div>
+                    </div>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          <details open={!passwordless}><summary className="cursor-pointer text-sm mb-2">Đăng nhập bằng mật khẩu</summary>
+          <form onSubmit={(e) => { e.preventDefault(); login(email) }} className="erp-card p-6 space-y-4">
             {error && (
               <div role="alert" className="text-xs text-red-700 bg-red-50 border border-red-200 dark:bg-red-950/40 dark:border-red-900 dark:text-red-300 px-3 py-2 rounded-md">
                 {error}
@@ -141,33 +173,7 @@ export default function LoginPage() {
               {busy ? 'Đang xác thực…' : 'Đăng nhập'}
             </button>
           </form>
-
-          {demoAccounts.length > 0 && (
-            <div className="erp-card p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold text-[var(--erp-ink)]">Tài khoản thử nghiệm (Dev Only)</span>
-                <span className="text-[11px] text-[var(--erp-muted)]">Mật khẩu: <code className="font-mono">Demo@2026!</code></span>
-              </div>
-              <div className="max-h-48 overflow-y-auto divide-y divide-[var(--erp-border)]">
-                {demoAccounts.slice(0, 8).map((acc) => (
-                  <button
-                    key={acc.email}
-                    type="button"
-                    onClick={() => {
-                      setEmail(acc.email)
-                      setPassword('Demo@2026!')
-                    }}
-                    className="w-full py-1.5 text-left flex items-center justify-between gap-2 hover:bg-[var(--erp-surface-muted)] px-1.5 rounded text-xs"
-                  >
-                    <div className="min-w-0">
-                      <div className="font-medium truncate">{acc.name} · <span className="text-blue-600">{acc.roleName}</span></div>
-                      <div className="text-[11px] text-[var(--erp-muted)] truncate">{acc.email} — {acc.companyName}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
+          </details>
 
           <div className="text-center lg:hidden">
             <Link href="/warranty-lookup" className="text-xs text-blue-600 hover:underline">

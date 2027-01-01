@@ -43,7 +43,7 @@ export default function DirectoryPage() {
 
   return (
     <ErpShell>
-      <PageHeader title="Danh bạ doanh nghiệp (Company Directory)" subtitle="Tìm kiếm đối tác, chia sẻ mã doanh nghiệp / QR Code và quản lý kết nối B2B an toàn" />
+      <PageHeader title="Danh bạ doanh nghiệp" subtitle="Tìm kiếm đối tác, chia sẻ mã doanh nghiệp / mã QR và quản lý kết nối B2B an toàn" />
 
       {loading || !data ? <LoadingState /> : (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">

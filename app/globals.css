@@ -364,3 +364,11 @@ html, body {
     border-color: #d1d5db !important;
   }
 }
+
+@media print {
+  body:has([data-invoice-active="true"]) * { visibility: hidden; }
+  body:has([data-invoice-active="true"]) #pos-print-receipt,
+  body:has([data-invoice-active="true"]) #pos-print-receipt * { visibility: visible; }
+  body:has([data-invoice-active="true"]) #pos-print-receipt { display: block; position: absolute; inset: 0; padding: 20px; color: black; background: white; }
+  #pos-print-receipt th, #pos-print-receipt td { padding: 8px; border-bottom: 1px solid #ddd; text-align: left; }
+}

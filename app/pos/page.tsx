@@ -14,6 +14,9 @@ import {
   Banknote,
   QrCode,
 } from 'lucide-react'
+import { InvoiceComposer } from '@/components/erp/InvoiceComposer'
+import { DirectIntake } from '@/components/erp/DirectIntake'
+import { RepairIntake } from '@/components/erp/RepairIntake'
 import { ErpShell } from '@/components/erp/ErpShell'
 import { PageHeader, formatMoney, StatusBadge, EmptyState } from '@/components/erp/ui'
 import { useErp } from '@/components/erp/ErpProvider'
@@ -39,7 +42,8 @@ interface CartLine {
 }
 
 export default function PosPage() {
-  const { session, toast } = useErp()
+  const { session, toast, hasPerm } = useErp()
+  const [mode, setMode] = useState<'repair' | 'direct' | 'invoice' | 'sale'>('invoice')
   const [products, setProducts] = useState<CatalogProduct[]>([])
   const [categories, setCategories] = useState<Array<{ id: string; name: string }>>([])
   const [categoryId, setCategoryId] = useState('')
@@ -59,20 +63,24 @@ export default function PosPage() {
   const searchRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
+    if (!session || mode !== 'sale') return
+    const controller = new AbortController()
     const load = async () => {
+      try {
       const qs = new URLSearchParams({ pageSize: '80' })
       if (q) qs.set('q', q)
       if (categoryId) qs.set('categoryId', categoryId)
-      const res = await fetch(`/api/products?${qs.toString()}`)
+      const res = await fetch(`/api/products?${qs.toString()}`, { signal: controller.signal })
       if (res.ok) {
         const json = await res.json()
         setProducts(json.data.items ?? [])
         setCategories(json.data.categories ?? [])
       }
+      } catch { if (!controller.signal.aborted) toast('Không tải được danh mục sản phẩm.', 'error') }
     }
     const timer = setTimeout(load, 160)
-    return () => clearTimeout(timer)
-  }, [q, categoryId, session?.company.id, session?.activeBranchId])
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [q, categoryId, session?.company.id, session?.activeBranchId, mode, toast])
 
   const addToCart = (p: CatalogProduct) => {
     setCart((prev) => {
@@ -96,7 +104,7 @@ export default function PosPage() {
   const debt = Math.max(0, total - paymentToApply)
 
   const checkout = useCallback(async () => {
-    if (cart.length === 0 || busy) return
+    if (mode !== 'sale' || cart.length === 0 || busy) return
     setBusy(true)
     try {
       const res = await fetch('/api/sales', {
@@ -138,7 +146,7 @@ export default function PosPage() {
     } finally {
       setBusy(false)
     }
-  }, [cart, busy, customerName, customerPhone, discount, taxRate, printFormat, paymentToApply, method, qrConfirmed, toast])
+  }, [mode, cart, busy, customerName, customerPhone, discount, taxRate, printFormat, paymentToApply, method, qrConfirmed, toast])
 
   // Cashier shortcuts: F2 search, F9 checkout
   useEffect(() => {
@@ -165,11 +173,21 @@ export default function PosPage() {
   return (
     <ErpShell>
       <PageHeader
-        title="Bán hàng POS"
-        subtitle="Giá bán & tồn kho được kiểm tra trực tiếp phía server • F2 tìm nhanh • F9 thanh toán"
+        title="POS · Tiếp nhận & bán hàng"
+        subtitle="Tiếp nhận máy sửa chữa và theo dõi công việc tại cửa hàng"
         badge={<StatusBadge label={session?.company.name ?? 'POS'} tone="blue" dot />}
       />
 
+      <div className="flex flex-wrap gap-2 mb-4" role="group" aria-label="Loại phiếu POS">
+        <button type="button" aria-pressed={mode === 'invoice'} onClick={() => setMode('invoice')} className={`erp-btn ${mode === 'invoice' ? 'erp-btn-primary' : 'erp-btn-outline'}`}>Hóa đơn</button>
+        <button type="button" aria-pressed={mode === 'repair'} onClick={() => setMode('repair')} className={`erp-btn ${mode === 'repair' ? 'erp-btn-primary' : 'erp-btn-outline'}`}>Phiếu sửa chữa</button>
+        <button type="button" aria-pressed={mode === 'direct'} onClick={() => setMode('direct')} className={`erp-btn ${mode === 'direct' ? 'erp-btn-primary' : 'erp-btn-outline'}`}>Tự nhập hàng DIRECT</button>
+        <button type="button" aria-pressed={mode === 'sale'} onClick={() => setMode('sale')} className={`erp-btn ${mode === 'sale' ? 'erp-btn-primary' : 'erp-btn-outline'}`}>Bán hàng danh mục</button>
+      </div>
+      <div hidden={mode !== 'invoice'} data-invoice-active={mode === 'invoice'}>{hasPerm('sales:create') && <InvoiceComposer key={`${session?.company.id}-${session?.activeBranchId}-${session?.user.id}`} />}</div>
+      <div hidden={mode !== 'repair'}>{hasPerm('repair:create') ? <RepairIntake key={`${session?.company.id}-${session?.activeBranchId}`} /> : <p>Bạn chưa có quyền tiếp nhận sửa chữa.</p>}</div>
+      <div hidden={mode !== 'direct'}>{hasPerm(['purchase:create', 'repair:edit', 'sales:create']) ? <DirectIntake key={`${session?.company.id}-${session?.activeBranchId}`} /> : <p>Bạn chưa có quyền tạo yêu cầu DIRECT.</p>}</div>
+      <div hidden={mode !== 'sale'}>
       {receipt && (
         <div className="erp-card p-4 mb-4 border-emerald-300 bg-[var(--erp-success-soft)]">
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -424,6 +442,7 @@ export default function PosPage() {
             {busy ? 'Đang xử lý…' : `Thanh toán · ${formatMoney(total)}`}
           </button>
         </div>
+      </div>
       </div>
     </ErpShell>
   )

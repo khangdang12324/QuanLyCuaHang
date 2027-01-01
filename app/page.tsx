@@ -713,7 +713,7 @@ export default function DashboardPage() {
                 </div>
                 <Link href="/pc-builder" className="erp-card p-3.5 hover:border-[var(--erp-primary-border)] flex flex-col justify-between">
                   <div className="text-[11.5px] font-medium text-[var(--erp-muted)]">Công cụ cấu hình</div>
-                  <div className="text-sm font-semibold text-blue-600 mt-2">Mở Build PC →</div>
+                  <div className="text-sm font-semibold text-blue-600 mt-2">Mở Lắp ráp máy tính →</div>
                 </Link>
               </div>
 
@@ -738,7 +738,7 @@ export default function DashboardPage() {
                 <div className="erp-card overflow-hidden">
                   <div className="px-4 py-2.5 border-b border-[var(--erp-border)] flex items-center justify-between">
                     <h3 className="text-xs font-semibold">Phiếu sửa chữa trễ hẹn</h3>
-                    <Link href="/repairs" className="text-[11px] text-blue-600 hover:underline">Bảng Kanban →</Link>
+                    <Link href="/repairs" className="text-[11px] text-blue-600 hover:underline">Bảng tiến độ →</Link>
                   </div>
                   <div className="overflow-x-auto max-h-60">
                     <table className="erp-table">

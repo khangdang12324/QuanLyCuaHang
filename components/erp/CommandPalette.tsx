@@ -49,10 +49,10 @@ export function CommandPalette() {
   if (!commandOpen) return null
 
   const quickLinks = [
-    { label: 'Tổng quan Dashboard', href: '/' },
+    { label: 'Tổng quan', href: '/' },
     { label: 'Bán hàng nhanh (POS)', href: '/pos' },
     { label: 'Tiếp nhận sửa chữa', href: '/repairs' },
-    { label: 'Build PC thông minh', href: '/pc-builder' },
+    { label: 'Lắp ráp máy tính thông minh', href: '/pc-builder' },
     { label: 'Hộp đơn giao dịch B2B', href: '/b2b' },
     { label: 'Danh bạ doanh nghiệp', href: '/directory' },
     { label: 'Tồn kho & chuyển kho', href: '/inventory' },

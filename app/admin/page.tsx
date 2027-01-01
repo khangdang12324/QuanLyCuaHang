@@ -73,8 +73,8 @@ function AdminInner() {
   return (
     <ErpShell>
       <PageHeader
-        title="Nhân viên & Phân quyền (RBAC)"
-        subtitle="Phân quyền chi tiết theo module, chi nhánh, xem giá vốn, lợi nhuận và duyệt chứng từ"
+        title="Tài khoản & Phân quyền"
+        subtitle="Phân quyền chi tiết theo chức năng, chi nhánh, xem giá vốn, lợi nhuận và duyệt chứng từ"
         actions={
           <button type="button" onClick={() => setShowAdd(true)} className="erp-btn erp-btn-primary erp-btn-sm">
             <Plus className="w-3.5 h-3.5" /> Thêm nhân viên

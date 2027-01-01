@@ -1,5 +1,6 @@
 'use client'
 
+import { labelVi } from '@/lib/labels-vi'
 import React, { useMemo, useState } from 'react'
 import {
   useReactTable,
@@ -81,6 +82,7 @@ export function DataTable<TData>({
   const activeQuery = isServerSearch ? searchValue ?? '' : localFilter
 
   const table = useReactTable({
+    defaultColumn: { cell: ({ getValue }) => { const value = getValue(); return typeof value === 'string' ? labelVi(value) : value == null ? '—' : String(value) } },
     data,
     columns,
     state: {

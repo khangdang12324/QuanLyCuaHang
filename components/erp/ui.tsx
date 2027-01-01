@@ -1,6 +1,7 @@
 'use client'
 
 import React from 'react'
+import { labelVi } from '@/lib/labels-vi'
 import { Inbox, AlertCircle, RefreshCw } from 'lucide-react'
 
 export function PageHeader({
@@ -72,7 +73,7 @@ export function StatusBadge({
       className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[11px] font-medium border whitespace-nowrap leading-snug ${styles[tone]}`}
     >
       {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColors[tone]}`} />}
-      {label}
+      {labelVi(label)}
     </span>
   )
 }

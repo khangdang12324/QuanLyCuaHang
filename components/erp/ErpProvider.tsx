@@ -123,20 +123,21 @@ export function ErpProvider({ children }: { children: React.ReactNode }) {
         setSession(json.data)
       } else {
         setSession(null)
-        if (!PUBLIC_PATHS.includes(pathname)) {
-          router.replace('/login')
-        }
       }
     } catch {
       setSession(null)
     } finally {
       setLoading(false)
     }
-  }, [pathname, router])
+  }, [router])
 
   useEffect(() => {
     refreshSession()
   }, [refreshSession])
+
+  useEffect(() => {
+    if (!loading && !session && !PUBLIC_PATHS.includes(pathname)) router.replace('/login')
+  }, [loading, session, pathname, router])
 
   const switchContext = useCallback(
     async (payload: { companyId?: string; branchId?: string | null }) => {

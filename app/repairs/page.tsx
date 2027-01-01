@@ -1,5 +1,6 @@
 'use client'
 
+import { labelVi } from '@/lib/labels-vi'
 import React, { useEffect, useState, useCallback, useMemo } from 'react'
 import { Plus, List, Columns3, Wrench, X, AlertTriangle, Clock } from 'lucide-react'
 import type { ColumnDef } from '@tanstack/react-table'
@@ -173,11 +174,11 @@ export default function RepairsPage() {
     <ErpShell>
       <PageHeader
         title="Quản lý sửa chữa máy tính"
-        subtitle="Kéo thả thẻ Kanban theo đúng quy trình state machine, checklist phần cứng & nhật ký kỹ thuật"
+        subtitle="Theo dõi tiến độ sửa chữa, kiểm tra phần cứng và nhật ký kỹ thuật"
         actions={
           <>
             <div className="inline-flex border border-[var(--erp-border)] rounded-md overflow-hidden bg-[var(--erp-surface)]">
-              <button type="button" onClick={() => setView('kanban')} className={`px-2.5 py-1.5 text-xs flex items-center gap-1 ${view === 'kanban' ? 'bg-[var(--erp-primary-soft)] text-blue-700 dark:text-blue-300 font-medium' : 'text-[var(--erp-muted)]'}`}><Columns3 className="w-3.5 h-3.5" /> Kanban</button>
+              <button type="button" onClick={() => setView('kanban')} className={`px-2.5 py-1.5 text-xs flex items-center gap-1 ${view === 'kanban' ? 'bg-[var(--erp-primary-soft)] text-blue-700 dark:text-blue-300 font-medium' : 'text-[var(--erp-muted)]'}`}><Columns3 className="w-3.5 h-3.5" /> Bảng tiến độ</button>
               <button type="button" onClick={() => setView('list')} className={`px-2.5 py-1.5 text-xs flex items-center gap-1 border-l border-[var(--erp-border)] ${view === 'list' ? 'bg-[var(--erp-primary-soft)] text-blue-700 dark:text-blue-300 font-medium' : 'text-[var(--erp-muted)]'}`}><List className="w-3.5 h-3.5" /> Danh sách</button>
             </div>
             {hasPerm('repair:create') && (
@@ -258,7 +259,7 @@ export default function RepairsPage() {
                       <div className="flex items-center justify-between gap-1 text-[11px]">
                         <span className="font-mono font-semibold text-blue-600 dark:text-blue-400">{t.ticketCode}</span>
                         <StatusBadge
-                          label={t.priority}
+                          label={({ LOW: 'Thấp', NORMAL: 'Bình thường', HIGH: 'Cao', URGENT: 'Khẩn cấp' } as Record<string, string>)[t.priority] ?? 'Bình thường'}
                           tone={t.priority === 'URGENT' ? 'red' : t.priority === 'HIGH' ? 'amber' : 'neutral'}
                         />
                       </div>
@@ -298,7 +299,7 @@ export default function RepairsPage() {
             </div>
 
             <div className="erp-tabs px-5">
-              <button type="button" onClick={() => setDrawerTab('info')} className={`erp-tab ${drawerTab === 'info' ? 'erp-tab-active' : ''}`}>Thông tin & Checklist</button>
+              <button type="button" onClick={() => setDrawerTab('info')} className={`erp-tab ${drawerTab === 'info' ? 'erp-tab-active' : ''}`}>Thông tin & Kiểm tra</button>
               <button type="button" onClick={() => setDrawerTab('logs')} className={`erp-tab ${drawerTab === 'logs' ? 'erp-tab-active' : ''}`}>Nhật ký ({selected.logs?.length ?? 0})</button>
               <button type="button" onClick={() => setDrawerTab('cost')} className={`erp-tab ${drawerTab === 'cost' ? 'erp-tab-active' : ''}`}>Chi phí & Linh kiện</button>
             </div>
@@ -307,6 +308,10 @@ export default function RepairsPage() {
               {drawerTab === 'info' && (
                 <>
                   <div className="p-3 rounded-lg bg-[var(--erp-surface-subtle)] border border-[var(--erp-border)] text-xs space-y-1">
+                    <div><strong>Dịch vụ:</strong> {selected.deviceType === 'Laptop' ? 'Sửa chữa Laptop (Lần)' : selected.deviceType === 'Máy tính để bàn' ? 'Sửa chữa PC (Lần)' : `Sửa chữa ${selected.deviceType}`}</div>
+                    <div className="whitespace-pre-wrap"><strong>Cấu hình / ghi chú:</strong> {selected.internalNote || '—'}</div>
+                    <div><strong>Tình trạng máy:</strong> {selected.externalCondition || '—'}</div>
+                    <div><strong>Người nhận:</strong> {selected.receiver?.name || '—'}</div>
                     <div><strong>Lỗi tiếp nhận:</strong> {selected.issue}</div>
                     <div><strong>Serial:</strong> <span className="font-mono">{selected.serialNumber || '—'}</span></div>
                     <div><strong>Phụ kiện kèm theo:</strong> {selected.accessories || '—'}</div>
@@ -345,7 +350,7 @@ export default function RepairsPage() {
                   )}
 
                   <div>
-                    <div className="text-xs font-semibold mb-2">Checklist kiểm tra phần cứng</div>
+                    <div className="text-xs font-semibold mb-2">Kiểm tra phần cứng</div>
                     <div className="grid grid-cols-3 sm:grid-cols-4 gap-1.5 text-[11px]">
                       {CHECKLIST_KEYS.map((k) => {
                         const parsed = (() => { try { return JSON.parse(selected.checklistJson || '{}') } catch { return {} } })()
@@ -357,7 +362,7 @@ export default function RepairsPage() {
                             'border-[var(--erp-border)] bg-[var(--erp-surface-subtle)]'
                           }`}>
                             <div className="font-semibold">{k}</div>
-                            <div className="text-[10px] opacity-80">{val}</div>
+                            <div className="text-[10px] opacity-80">{labelVi(val)}</div>
                           </div>
                         )
                       })}

@@ -2,6 +2,34 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Manual DIRECT tracking only; never writes KiotViet or the local stock ledger.
+model DirectItem {
+  id          String @id @default(cuid())
+  companyId   String
+  branchId    String
+  reference   String
+  customer    String
+  phone       String @default("")
+  name        String
+  qty         Int
+  supplier    String @default("")
+  assignee    String
+  salePrice   BigInt @default(0)
+  costPrice   BigInt @default(0)
+  note        String @default("")
+  status      String @default("NEEDED")
+  receiptRef  String @default("")
+  invoiceRef  String @default("")
+  paymentRef  String @default("")
+  historyJson String @default("[]")
+  version     Int @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([companyId, branchId, status, updatedAt])
+  @@index([companyId, reference])
+}
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")

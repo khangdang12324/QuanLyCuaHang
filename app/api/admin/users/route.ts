@@ -10,7 +10,7 @@ export async function GET() {
     const ctx = await requireAuth('admin:users')
     const [memberships, roles, branches, permissions] = await Promise.all([
       prisma.membership.findMany({
-        where: { companyId: ctx.companyId },
+        where: { companyId: ctx.companyId, isActive: true, user: { isActive: true } },
         include: {
           user: { select: { id: true, email: true, name: true, phone: true, isActive: true, lastLoginAt: true } },
           role: { select: { id: true, code: true, name: true } },

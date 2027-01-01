@@ -88,7 +88,7 @@ export default function PCBuilderPage() {
   return (
     <ErpShell>
       <PageHeader
-        title="Build PC thông minh"
+        title="Lắp ráp máy tính thông minh"
         subtitle="Kiểm tra tương thích Socket, RAM, Form factor, VGA, Tản nhiệt, Nguồn và phân biệt rõ lỗi / cảnh báo / thiếu thông số"
         actions={
           <div className="flex gap-2 no-print">

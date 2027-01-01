@@ -118,7 +118,8 @@ export async function POST(req: NextRequest) {
     if (body.idempotencyKey) {
       const existing = await prisma.salesOrder.findUnique({ where: { idempotencyKey: body.idempotencyKey } })
       if (existing && existing.companyId === ctx.companyId) {
-        return ok(existing)
+        const invoice = await prisma.invoice.findFirst({ where: { salesOrderId: existing.id, companyId: ctx.companyId } })
+        return ok({ order: existing, invoice })
       }
     }
 

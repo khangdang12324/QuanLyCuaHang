@@ -1,13 +1,16 @@
 import { prisma } from '@/lib/db'
 import { ok, fail } from '@/lib/api'
+import { NextRequest } from 'next/server'
+import { localDemoLoginEnabled } from '@/lib/local-demo-login'
 
-export async function GET() {
-  if (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_MODE !== 'true') {
+export async function GET(req: NextRequest) {
+  const passwordless = localDemoLoginEnabled(req)
+  if (!passwordless && (process.env.NODE_ENV === 'production' || process.env.ALLOW_DEMO_MODE !== 'true')) {
     return fail('Not available', 404)
   }
 
   const memberships = await prisma.membership.findMany({
-    where: { isActive: true, user: { isActive: true } },
+    where: { isActive: true, company: { isActive: true }, user: { isActive: true, email: { in: ['admin@demo.local', 'manager.q3@demo.local', 'sales1@demo.local'] } } },
     include: {
       user: { select: { email: true, name: true } },
       company: { select: { name: true, companyCode: true } },
@@ -15,7 +18,7 @@ export async function GET() {
       role: { select: { code: true, name: true } },
     },
     orderBy: [{ companyId: 'asc' }, { employeeCode: 'asc' }],
-    take: 15,
+    take: 100,
   })
 
   const seen = new Set<string>()
@@ -34,5 +37,5 @@ export async function GET() {
       branchName: m.branch?.name ?? 'Tất cả chi nhánh',
     }))
 
-  return ok({ accounts })
+  return ok({ accounts, passwordless })
 }

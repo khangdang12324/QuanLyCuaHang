@@ -5,10 +5,12 @@ import { verifyPassword, createSession, setSessionCookie } from '@/lib/auth'
 import { ok, fail, handleApiError, getClientIp } from '@/lib/api'
 import { logAudit } from '@/lib/audit'
 import { checkRateLimit } from '@/lib/rate-limit'
+import { localDemoLoginEnabled } from '@/lib/local-demo-login'
 
 const loginSchema = z.object({
   email: z.string().email('Email không hợp lệ'),
-  password: z.string().min(1, 'Vui lòng nhập mật khẩu'),
+  password: z.string().default(''),
+  localDemo: z.boolean().default(false),
 })
 
 export async function POST(req: NextRequest) {
@@ -20,6 +22,7 @@ export async function POST(req: NextRequest) {
 
     const body = loginSchema.parse(await req.json())
     const email = body.email.trim().toLowerCase()
+    const localDemo = body.localDemo && localDemoLoginEnabled(req) && email.endsWith('@demo.local')
 
     const user = await prisma.user.findUnique({
       where: { email },
@@ -31,7 +34,7 @@ export async function POST(req: NextRequest) {
       },
     })
 
-    if (!user || !user.isActive || !verifyPassword(body.password, user.passwordHash)) {
+    if (!user || !user.isActive || (!localDemo && !verifyPassword(body.password, user.passwordHash))) {
       await logAudit({
         userName: email,
         action: 'AUTH_LOGIN_FAILED',

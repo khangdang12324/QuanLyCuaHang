@@ -23,7 +23,7 @@ export async function GET(req: NextRequest) {
         where: {
           companyId: ctx.companyId,
           ...(branchId ? { branchId } : {}),
-          ...(!viewAll ? { technicianId: ctx.userId } : {}),
+          ...(!viewAll ? { AND: [{ OR: [{ technicianId: ctx.userId }, { receiverId: ctx.userId }] }] } : {}),
           ...(status ? { status } : {}),
           ...(technicianId ? { technicianId } : {}),
           ...(q
